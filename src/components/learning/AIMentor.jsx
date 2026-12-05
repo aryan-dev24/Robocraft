@@ -69,7 +69,7 @@ function AIMentorInner({ lessonContext, compact }) {
     } catch (err) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: 'Sorry, I had trouble connecting. Please try again in a moment! 🤖',
+        content: `Sorry, I had trouble connecting (${err?.message || 'unknown reason'}). Please try again in a moment! 🤖`,
       }]);
     } finally {
       setLoading(false);
