@@ -34,14 +34,15 @@ function limited(ip) {
   return arr.length > max;
 }
 
-function cors(origin) {
-  const ok = ALLOWED_ORIGINS.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin || '');
+// Any website may call this endpoint. It has no login or secret, and the
+// per-IP limit and daily allowance protect it, so an allow-list only broke
+// the app when it was opened from an address that was not listed.
+function cors() {
   return {
-    'Access-Control-Allow-Origin': ok ? origin : ALLOWED_ORIGINS[0],
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin',
   };
 }
 const json = (data, status, origin) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
