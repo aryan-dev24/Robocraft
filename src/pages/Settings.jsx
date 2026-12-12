@@ -40,6 +40,9 @@ export default function Settings() {
   const [deletePassword, setDeletePassword] = useState('');
 
   const classes = [
+    { id: 'class_6', name: 'Class 6', desc: 'Robots, circuits, AI basics & block coding', icon: '🧩', color: '#34D399' },
+    { id: 'class_7', name: 'Class 7', desc: 'Sensors, actuators & data for AI', icon: '📡', color: '#38BDF8' },
+    { id: 'class_8', name: 'Class 8', desc: 'Microcontrollers, motor drivers & Python', icon: '🛠️', color: '#F59E0B' },
     { id: 'class_9', name: 'Class 9', desc: 'Foundation of Robotics, Python, AI & Computing', icon: '🤖', color: '#00D2FF' },
     { id: 'class_10', name: 'Class 10', desc: 'Advanced Robotics, Python Libraries & ML', icon: '⚙️', color: '#818CF8' },
     { id: 'class_11', name: 'Class 11', desc: 'Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC' },
