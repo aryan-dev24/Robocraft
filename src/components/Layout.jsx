@@ -5,6 +5,7 @@ import { Home, BookOpen, FolderGit2, BarChart3, Wrench, ShoppingBag, Camera, Mor
 import { useApp } from '@/lib/AppContext';
 import AvatarBadge from '@/components/AvatarBadge';
 import AIMentor from '@/components/learning/AIMentor';
+import PageHint from '@/components/PageHint';
 import CircuitBackground from '@/components/CircuitBackground';
 
 export default function Layout() {
@@ -213,6 +214,7 @@ export default function Layout() {
 
       {/* Floating AI Mentor */}
       {!inLab && location.pathname !== '/mentor' && <AIMentor compact />}
+      <PageHint />
     </div>
   );
 }
