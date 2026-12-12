@@ -90,7 +90,7 @@ function lapEval(b, st, limitMs, label) {
 
 export const TASKS = [
   {
-    id: 'line', title: 'Line Follower', badge: 'Class 10 lab experiment', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'line', title: 'Line Follower', badge: 'Class 10 lab experiment', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'Follow the black line around the track and finish one lap within 90 seconds.',
     learn: 'Two IR sensors look at the floor. If the left one sees black, the line is to the left — turn left. If the right one sees black, turn right.',
     map: () => { const pts = stadium(260, 150); return { size: [340, 230], floor: 'white', line: { pts, closed: true, width: 3 }, start: { x: pts[0][0], y: pts[0][1], a: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) } }; },
@@ -127,7 +127,7 @@ void loop() {
 ${MOTOR_HELPERS}`,
   },
   {
-    id: 'obstacle', title: 'Obstacle Avoider', badge: 'Class 10 lab experiment', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'obstacle', title: 'Obstacle Avoider', badge: 'Class 10 lab experiment', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'Drive around the room for 40 seconds and cover at least 4 metres without hitting anything.',
     learn: 'The ultrasonic sensor measures distance. If something is closer than about 25 cm, stop, back up a little and turn.',
     map: () => ({ size: [300, 300], floor: 'grey', walls: true,
@@ -176,7 +176,7 @@ ${DISTANCE_FN}
 ${MOTOR_HELPERS}`,
   },
   {
-    id: 'edge', title: 'Edge Detector', badge: 'Class 10 lab experiment', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'edge', title: 'Edge Detector', badge: 'Class 10 lab experiment', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'Keep driving on the table for 30 seconds without falling off — cover at least 2 metres.',
     learn: 'The IR sensors point down. Over the table they see a reflection (LOW). At the edge there is no floor (HIGH) — reverse and turn away.',
     map: () => ({ size: [220, 160], floor: 'table', table: { x: -70, y: -45, w: 140, h: 90 }, start: { x: 0, y: 0, a: 0.3 } }),
@@ -219,7 +219,7 @@ void loop() {
 ${MOTOR_HELPERS}`,
   },
   {
-    id: 'bin', title: 'Smart Waste Bin', badge: 'Class 9 lab experiment', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'bin', title: 'Smart Waste Bin', badge: 'Class 9 lab experiment', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'Open the lid when a hand comes within 20 cm and close it again after the hand goes away. Pass 3 hands in a row.',
     learn: 'An ultrasonic sensor on the lid measures distance. A servo motor lifts the lid: 0° = closed, 90° = open.',
     map: () => ({ size: [160, 160], floor: 'grey', bin: true, start: { x: 0, y: 0, a: 0 }, handCycle: 7000 }),
@@ -281,7 +281,7 @@ void loop() {
 ${DISTANCE_FN}`,
   },
   {
-    id: 'maze', title: 'Robotics Game: Maze Runner', badge: 'Class 9 lab — robotics game', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'maze', title: 'Robotics Game: Maze Runner', badge: 'Class 9 lab — robotics game', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'Find your way to the green goal zone within 2 minutes. Bumping a wall is allowed but costs time.',
     learn: 'Combine sensing and decisions: go forward when clear, and choose a turn when a wall is ahead. A "keep turning the same way" strategy solves many simple mazes.',
     map: () => ({ size: [300, 240], floor: 'grey', walls: true,
@@ -390,7 +390,7 @@ ${MOTOR_HELPERS}`,
   },
   ARM_TASK,
   {
-    id: 'free', title: 'Playground', badge: 'Free practice', classes: ['class_9', 'class_10', 'class_11'],
+    id: 'free', title: 'Playground', badge: 'Free practice', classes: ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'],
     desc: 'A track and some obstacles — try anything. There is no pass or fail here.',
     learn: 'Use the Serial tab to print sensor values while you experiment.',
     map: () => { const pts = stadium(200, 120); return { size: [320, 260], floor: 'white', walls: true, line: { pts, closed: true, width: 3 }, obstacles: [{ x: -20, y: 80, w: 30, h: 20 }], start: { x: pts[0][0], y: pts[0][1], a: 0 } }; },

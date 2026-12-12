@@ -214,7 +214,7 @@ function QuestionBank({ classId }) {
   );
 }
 
-export default function ExamPractice() {
+function ExamPracticeInner() {
   const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
   const progress = getProgressForClass(selectedClass);
   const pattern = PATTERNS[selectedClass];
@@ -337,4 +337,20 @@ function OfficialPapers({ classId }) {
       )}
     </div>
   );
+}
+
+// Board-style exam papers exist for Classes 9-11 only.
+export default function ExamPractice() {
+  const { selectedClass } = useApp();
+  if (!PATTERNS[selectedClass]) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6">
+        <div className="glass-strong rounded-2xl p-6 max-w-md text-center">
+          <h2 className="text-lg font-semibold mb-2">Exam papers are for Classes 9 to 11</h2>
+          <p className="text-sm text-muted-foreground">For Classes 6 to 8, use Learn to practise lessons, quizzes and projects.</p>
+        </div>
+      </div>
+    );
+  }
+  return <ExamPracticeInner />;
 }
