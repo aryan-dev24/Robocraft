@@ -7,7 +7,7 @@ import { asList, asText } from '@/lib/aiShape';
 export function searchExistingProjects(query) {
   if (!query || query.trim().length < 2) return [];
   const q = query.toLowerCase().trim();
-  const allClasses = ['class_9', 'class_10', 'class_11'];
+  const allClasses = ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11'];
   const results = [];
 
   allClasses.forEach(classId => {

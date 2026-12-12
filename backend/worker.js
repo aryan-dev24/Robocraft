@@ -3,7 +3,9 @@
 // then Deploy. No API keys needed.
 
 const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct'; // JSON / long answers
-const FAST_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';    // short chat answers (much quicker)
+// The old fast model (llama-3.1-8b-instruct-fp8) was retired by Cloudflare on 2026-11-20.
+// Short answers use the same model as long ones until a newer fast model is chosen.
+const FAST_MODEL = MODEL;
 const CACHE_SECONDS = 7 * 24 * 3600;                         // identical requests are answered from cache
 const GUARD = '@cf/meta/llama-guard-3-8b';
 const ALLOWED_ORIGINS = [
@@ -132,7 +134,7 @@ export default {
             try {
               out = await env.AI.run(jsonModel, { ...base, messages: [messages[0], shapeMsg, messages[1]], response_format: { type: 'json_object' } });
             } catch {
-              out = await env.AI.run(jsonModel, { ...base, messages: [messages[0], shapeMsg, messages[1]] });
+              out = await env.AI.run(MODEL, { ...base, messages: [messages[0], shapeMsg, messages[1]] });
             }
             const parsed = extractJson(textOf(out));
             if (parsed) return parsed;

@@ -12,6 +12,9 @@ export default function ClassSelection() {
   const [selecting, setSelecting] = useState(null);
 
   const classes = [
+    { id: 'class_6', name: 'Class 6', desc: 'Robots, circuits, AI basics & block coding', icon: '🧩', color: '#34D399', lessons: '11+ Lessons' },
+    { id: 'class_7', name: 'Class 7', desc: 'Sensors, actuators & data for AI', icon: '📡', color: '#38BDF8', lessons: '10+ Lessons' },
+    { id: 'class_8', name: 'Class 8', desc: 'Microcontrollers, motor drivers & Python', icon: '🛠️', color: '#F59E0B', lessons: '9+ Lessons' },
     { id: 'class_9', name: 'Class 9', desc: 'Foundation of Robotics, Python, AI & Computing', icon: '🤖', color: '#00D2FF', lessons: '35+ Lessons' },
     { id: 'class_10', name: 'Class 10', desc: 'Advanced Robotics, Python Libraries & ML', icon: '⚙️', color: '#818CF8', lessons: '29+ Lessons' },
     { id: 'class_11', name: 'Class 11', desc: 'Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC', lessons: '30+ Lessons' },
