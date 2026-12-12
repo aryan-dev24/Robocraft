@@ -39,6 +39,44 @@ Base ↔ trunk, shoulder/elbow ↔ shoulder/elbow, wrist ↔ wrist, gripper ↔ 
         miniProject: 'Make a cardboard robot arm with straws as links and paper fasteners as revolute joints. Label each part with its robot-anatomy name.',
         notes: 'The wrist decides the orientation of the tool, the arm decides its position. Grippers are usually not counted as a degree of freedom.',
         relatedLessons: ['c9_r_8', 'c9_r_12', 'c9_r_13'] },
+      { id: 'c9_r_15', title: 'Types of Motion', subject: 'Robotics', difficulty: 'Beginner', readingTime: 9, keyConcepts: ['Linear motion', 'Rotary motion', 'Reciprocating motion', 'Oscillating motion'],
+        objectives: ['Name the four types of motion used in robots', 'Give a robot or machine example for each', 'Tell reciprocating motion from oscillating motion'],
+        theory: `Motion in robots
+A robot moves its parts in a few basic ways. Knowing the type of motion helps you choose the right actuator and mechanism.
+
+1. Linear motion
+The part moves in a straight line, from one point to another. A linear actuator or a sliding gantry does this. Example: the arm of a pick-and-place machine moving down to a box.
+
+2. Rotary motion
+The part turns around a fixed axis, like a wheel or a shaft. A DC motor or a servo motor gives rotary motion. Example: a robot's wheels turning.
+
+3. Reciprocating motion
+The part moves back and forth along a straight line, repeating the same path. The piston in an engine is an example. A crank and slider mechanism turns rotary motion into reciprocating motion.
+
+4. Oscillating motion
+The part swings back and forth through an arc, not along a straight line. A pendulum, or a windscreen wiper, is an example. A servo that swings between two angles also gives oscillating motion.
+
+Quick test: if the path is a straight line that goes back and forth, it is reciprocating. If the path is an arc that swings back and forth, it is oscillating.`},
+      { id: 'c9_r_16', title: 'Sensors: Contact and Non-Contact', subject: 'Robotics', difficulty: 'Beginner', readingTime: 9, keyConcepts: ['Contact sensor', 'Non-contact sensor', 'Limit switch', 'Infrared sensor', 'Ultrasonic sensor'],
+        objectives: ['Explain the difference between contact and non-contact sensors', 'Give examples of each type', 'Choose a sensor for a given robot task'],
+        theory: `What is a sensor?
+A sensor is a device that detects a physical quantity such as touch, distance, light or temperature and turns it into an electrical signal the controller can read.
+
+Contact sensors
+A contact sensor must touch the object to detect it. Examples:
+• Limit switch — detects when a robot arm has reached the end of its travel.
+• Bump switch — a robot's front bumper that tells it when it has hit a wall.
+• Pressure or force sensor — measures how hard a gripper is holding an object.
+
+Non-contact sensors
+A non-contact sensor detects an object from a distance, without touching it. Examples:
+• Infrared (IR) sensor — detects a nearby object or a dark line by reflected light.
+• Ultrasonic sensor — measures distance using sound echoes.
+• LDR (light-dependent resistor) — measures the amount of light.
+• Camera — captures images for recognising objects.
+
+Choosing a sensor
+If the robot must avoid touching a fragile object, use a non-contact sensor. If it must know that a part has reached a stop position, a contact switch is simple and reliable.`},
     ],
     python: [
       { id: 'c9_p_9', title: 'Strings in Python', subject: 'Python Programming', difficulty: 'Beginner', readingTime: 16,
@@ -207,6 +245,42 @@ Comparison:
         activity: 'Make a two-column list of 5 deterministic and 5 probabilistic problems from your daily life.',
         notes: 'If you can write the complete rule, it is deterministic. If you can only say "probably", it is probabilistic and a job for AI.',
         relatedLessons: ['c9_c_1', 'c9_c_3', 'c9_a_6'] },
+      { id: 'c9_p_10', title: 'Errors in Python: Syntax, Runtime and Logical', subject: 'Python Programming', difficulty: 'Intermediate', readingTime: 10, keyConcepts: ['Syntax error', 'Runtime error', 'Logical error', 'Debugging'],
+        objectives: ['Tell syntax, runtime and logical errors apart', 'Give an example of each', 'Use print statements to find a logical error'],
+        theory: `Three kinds of errors
+A program can go wrong in three main ways.
+
+1. Syntax error
+The code breaks the grammar rules of Python. The program will not run at all. Example: forgetting the colon at the end of an if line, or misspelling print. Python shows the line where the error is.
+
+2. Runtime error
+The code is correct in form, but fails while it is running. Example: dividing a number by zero, or using a variable that does not exist. The program stops with an error message.
+
+3. Logical error
+The program runs without any error message, but the answer is wrong. Example: calculating an average as total / 2 when there are five numbers. Only testing with known answers can find these.
+
+Finding a logical error
+Print the values of the variables at each step, or trace the program by hand with a small example. Compare the printed values with what you expected. The first place where they differ shows the mistake.`},
+      { id: 'c9_p_11', title: 'Number Programs: Prime, HCF and LCM', subject: 'Python Programming', difficulty: 'Intermediate', readingTime: 12, keyConcepts: ['Prime number', 'HCF', 'LCM', 'Loops and conditions'],
+        objectives: ['Write a program that checks whether a number is prime', 'Find the HCF of two numbers', 'Find the LCM using the HCF'],
+        theory: `Prime numbers
+A prime number is greater than 1 and has no divisors other than 1 and itself. To check a number n, test whether any number from 2 up to n minus 1 divides it exactly.
+
+    n = int(input("Enter a number: "))
+    is_prime = n > 1
+    for d in range(2, n):
+        if n % d == 0:
+            is_prime = False
+            break
+    print("Prime" if is_prime else "Not prime")
+
+HCF (highest common factor)
+The HCF of two numbers is the largest number that divides both exactly. A simple method: count down from the smaller number and stop at the first number that divides both.
+
+LCM (lowest common multiple)
+The LCM is the smallest number that both numbers divide into. Use the rule: LCM = (a × b) ÷ HCF.
+
+Remember: the % operator gives the remainder. If the remainder is 0, the number divides exactly.`},
     ],
   },
 
@@ -531,5 +605,25 @@ export const NEW_QUIZZES = {
     { q: 'Pseudocode must follow the exact syntax of a programming language.', type: 'tf', answer: false, explanation: 'Pseudocode ignores exact syntax.' },
     { q: 'A dry run means tracing an algorithm by hand with sample values.', type: 'tf', answer: true, explanation: 'It finds logic errors early.' },
     { q: 'A finite set of clear steps to solve a problem is an _____.', type: 'fill', answer: 'algorithm', explanation: 'Named after al-Khwarizmi.' },
+  ],
+  c9_r_15: [
+    { q: 'A piston moving back and forth in a straight line in an engine shows which motion?', type: 'mcq', options: ['Rotary', 'Reciprocating', 'Oscillating', 'Linear only'], answer: 1, explanation: 'The piston repeats the same straight back-and-forth path, which is reciprocating motion.' },
+    { q: 'A pendulum swinging through an arc shows oscillating motion.', type: 'tf', answer: true, explanation: 'Oscillating motion swings back and forth through an arc.' },
+    { q: 'A wheel turning around a fixed shaft gives _____ motion.', type: 'fill', answer: 'rotary', explanation: 'Turning about a fixed axis is rotary motion.' },
+  ],
+  c9_r_16: [
+    { q: 'Which sensor is a contact sensor?', type: 'mcq', options: ['Ultrasonic sensor', 'Infrared sensor', 'Limit switch', 'LDR'], answer: 2, explanation: 'A limit switch must be touched to detect an object.' },
+    { q: 'An ultrasonic sensor measures distance without touching the object.', type: 'tf', answer: true, explanation: 'It uses sound echoes, so it is a non-contact sensor.' },
+    { q: 'A sensor that measures the amount of light is an LDR, which is a _____ sensor.', type: 'fill', answer: 'light', explanation: 'An LDR measures light level, so it is a light sensor.' },
+  ],
+  c9_p_10: [
+    { q: 'Forgetting the colon at the end of an if line causes which error?', type: 'mcq', options: ['Syntax error', 'Runtime error', 'Logical error', 'No error'], answer: 0, explanation: 'It breaks Python grammar, so it is a syntax error.' },
+    { q: 'Dividing a number by zero while the program runs is a runtime error.', type: 'tf', answer: true, explanation: 'The code is valid, but it fails during execution.' },
+    { q: 'A program that runs without error but gives a wrong answer has a _____ error.', type: 'fill', answer: 'logical', explanation: 'Logical errors give wrong results without stopping the program.' },
+  ],
+  c9_p_11: [
+    { q: 'What is the remainder operator in Python?', type: 'mcq', options: ['//', '%', '**', '&'], answer: 1, explanation: 'The % operator gives the remainder after division.' },
+    { q: 'If LCM = (a × b) ÷ HCF, and a = 4, b = 6, HCF = 2, what is the LCM?', type: 'mcq', options: ['8', '10', '12', '24'], answer: 2, explanation: '(4 × 6) ÷ 2 = 12.' },
+    { q: 'A prime number has no divisors other than 1 and _____.', type: 'fill', answer: 'itself', explanation: 'A prime is divisible only by 1 and itself.' },
   ],
 };

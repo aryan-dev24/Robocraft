@@ -1,6 +1,9 @@
 import { class9Data } from './class9';
 import { class10Data } from './class10';
 import { class11Data } from './class11';
+import { class6Data } from './class6';
+import { class7Data } from './class7';
+import { class8Data } from './class8';
 import { generateQuizForLesson } from './quizGenerator';
 import { shuffle, getRandomQuiz } from './helpers';
 import { LESSON_VIDEOS } from './videos';
@@ -49,6 +52,9 @@ function finalise(classId, data) {
 }
 
 export const curricula = {
+  class_6: finalise('class_6', class6Data),
+  class_7: finalise('class_7', class7Data),
+  class_8: finalise('class_8', class8Data),
   class_9: finalise('class_9', class9Merged),
   class_10: finalise('class_10', class10Merged),
   class_11: finalise('class_11', class11Merged)

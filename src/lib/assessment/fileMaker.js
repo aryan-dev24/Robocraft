@@ -39,7 +39,7 @@ const SCHEMA = { type: 'object', properties: { programs: { type: 'array', items:
   code: { type: 'string' }, sample_input: { type: 'string' },
 } } } } };
 
-const LEVEL = { class_9: 'Class 9 (simple)', class_10: 'Class 10', class_11: 'Class 11' };
+const LEVEL = { class_6: 'Class 6 (very simple)', class_7: 'Class 7 (simple)', class_8: 'Class 8 (simple)', class_9: 'Class 9 (simple)', class_10: 'Class 10', class_11: 'Class 11' };
 
 function batchPrompt(request, cls, n, avoid) {
   return `A school student (${LEVEL[cls] || 'Class 9-11'}) needs programs for their Python practical file. Their request: "${request}".
