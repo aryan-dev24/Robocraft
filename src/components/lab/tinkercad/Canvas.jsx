@@ -321,7 +321,7 @@ function ComponentNode({ comp, def, selected, wires, simState, running, onPointe
       onPointerDown={onPointerDown} style={{ cursor: 'grab' }}>
       {/* shadow + realistic artwork */}
       <rect x={4} y={6} width={def.w - 8} height={def.h - 6} rx={8} fill="rgba(15,23,42,0.18)" />
-      <PartArt type={comp.type} def={def} state={partState} running={running} />
+      <PartArt type={comp.type} def={def} state={partState} running={running} colour={comp.colour} />
       {selected && <rect x={-4} y={-4} width={def.w + 8} height={def.h + 8} rx={10} fill="none" stroke="#0EA5E9" strokeWidth={2} strokeDasharray="6 4" />}
 
       {/* name tag */}

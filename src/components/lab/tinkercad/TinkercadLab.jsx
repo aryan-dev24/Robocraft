@@ -277,7 +277,7 @@ export default function TinkercadLab({ onExit }) {
     const cols = narrow ? 2 : 3, gapX = narrow ? 300 : 340, gapY = narrow ? 230 : 280;
     const built = starterBuild(exp, newId);
     const placed = built.placed.map(p => ({
-      id: p.id, type: p.type, rot: 0,
+      id: p.id, type: p.type, rot: 0, colour: p.colour,
       x: 160 + (p._index % cols) * gapX,
       y: 160 + Math.floor(p._index / cols) * gapY,
     }));

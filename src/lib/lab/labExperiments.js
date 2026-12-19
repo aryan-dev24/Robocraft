@@ -119,6 +119,7 @@ export const LAB_EXPERIMENTS = [
     description: 'Red, yellow and green LEDs in a repeating traffic-light cycle.',
     board: 'arduino_uno',
     components: ['arduino_uno', 'led', 'led', 'led', 'resistor', 'resistor', 'resistor'],
+    colours: { led: ['red', 'yellow', 'green'] }, // copy 0 = red (D11), 1 = yellow (D12), 2 = green (D13)
     // Colour is fixed by pin: D11 = red, D12 = yellow, D13 = green.
     // `n` picks the copy: 0 = first LED/resistor, 1 = second, 2 = third.
     // Each LED has its own resistor on its pin, and its cathode goes to GND.

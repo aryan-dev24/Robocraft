@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { getDef } from '@/lib/lab/labComponents';
 
 /**
@@ -262,25 +262,34 @@ const Grad = ({ id, stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1 }) => (
   </linearGradient>
 );
 
-function Led({ w, h, state }) {
+// LED colours. Unlit LEDs show their own colour, dimmer; lit LEDs glow brighter.
+export const LED_COLOURS = {
+  red:    { body: '#e04141', lit: '#ff6a5c', litEdge: '#e8322b', edge: '#8a1c1c', rim: '#ff8d80', rimOff: '#7a1717', glow: '#ff5a4d', glow2: '#ff9a8c', hot: '#fff1ea', off: '#ffa59b' },
+  yellow: { body: '#eab308', lit: '#fde047', litEdge: '#facc15', edge: '#854d0e', rim: '#fde68a', rimOff: '#713f12', glow: '#fde047', glow2: '#fef9c3', hot: '#fffbeb', off: '#fde68a' },
+  green:  { body: '#16a34a', lit: '#4ade80', litEdge: '#22c55e', edge: '#14532d', rim: '#86efac', rimOff: '#14532d', glow: '#4ade80', glow2: '#dcfce7', hot: '#f0fdf4', off: '#86efac' },
+};
+
+function Led({ w, h, state, colour = 'red' }) {
   const on = !!state?.ledOn, b = state?.brightness ?? 1;
+  const c = LED_COLOURS[colour] || LED_COLOURS.red;
+  const gid = 'pa-led-' + useId().replace(/:/g, '');
   const [xc, xa] = slots(w, 2); // cathode (flat side, short leg) then anode (long leg)
   const cx = w / 2, R = Math.min(w * 0.27, 17), domeCy = h * 0.1 + R, bodyBot = domeCy + R * 1.2;
   return (
     <g>
       <defs>
-        <radialGradient id="pa-led" cx="0.36" cy="0.3" r="0.95">
-          <stop offset="0" stopColor={on ? '#fff1ea' : '#ffa59b'} />
-          <stop offset="0.45" stopColor={on ? '#ff6a5c' : '#e04141'} />
-          <stop offset="1" stopColor={on ? '#e8322b' : '#8a1c1c'} />
+        <radialGradient id={gid} cx="0.36" cy="0.3" r="0.95">
+          <stop offset="0" stopColor={on ? c.hot : c.off} />
+          <stop offset="0.45" stopColor={on ? c.lit : c.body} />
+          <stop offset="1" stopColor={on ? c.litEdge : c.edge} />
         </radialGradient>
       </defs>
-      {on && <circle cx={cx} cy={domeCy} r={R * 2.3 * (0.6 + 0.4 * b)} fill="#ff5a4d" opacity={0.26 * b} />}
-      {on && <circle cx={cx} cy={domeCy} r={R * 1.6 * (0.6 + 0.4 * b)} fill="#ff9a8c" opacity={0.3 * b} />}
+      {on && <circle cx={cx} cy={domeCy} r={R * 2.3 * (0.6 + 0.4 * b)} fill={c.glow} opacity={0.26 * b} />}
+      {on && <circle cx={cx} cy={domeCy} r={R * 1.6 * (0.6 + 0.4 * b)} fill={c.glow2} opacity={0.3 * b} />}
       <Lead d={`M${cx - R * 0.45} ${bodyBot} C${cx - R * 0.45} ${bodyBot + 12} ${xc} ${bodyBot + 8} ${xc} ${bodyBot + 22} V${h}`} />
       <Lead d={`M${cx + R * 0.45} ${bodyBot} C${cx + R * 0.45} ${bodyBot + 12} ${xa} ${bodyBot + 8} ${xa} ${bodyBot + 22} V${h}`} />
-      <path d={`M${cx - R} ${bodyBot} V${domeCy} A${R} ${R} 0 0 1 ${cx + R} ${domeCy} V${bodyBot} Z`} fill="url(#pa-led)" stroke={on ? '#ff8d80' : '#7a1717'} strokeWidth={0.9} />
-      <rect x={cx - R - 3} y={bodyBot - 1} width={R * 2 + 6} height={4.6} rx={1.4} fill={on ? '#ff7568' : '#c43232'} stroke="#7a1717" strokeWidth={0.7} />
+      <path d={`M${cx - R} ${bodyBot} V${domeCy} A${R} ${R} 0 0 1 ${cx + R} ${domeCy} V${bodyBot} Z`} fill={`url(#${gid})`} stroke={on ? c.rim : c.rimOff} strokeWidth={0.9} />
+      <rect x={cx - R - 3} y={bodyBot - 1} width={R * 2 + 6} height={4.6} rx={1.4} fill={on ? c.lit : c.body} stroke={c.rimOff} strokeWidth={0.7} />
       <path d={`M${cx - R - 3} ${bodyBot - 1} h2.4 v4.6 h-2.4`} fill="#1f2937" opacity={0.35} />
       {/* the die and its post, seen through the epoxy */}
       <path d={`M${cx - R * 0.42} ${bodyBot - 1} V${domeCy + 2} h${R * 0.84} V${bodyBot - 1}`} fill="none" stroke={on ? '#fff4c2' : '#5b1010'} strokeWidth={1.1} opacity={0.75} />
@@ -580,7 +589,7 @@ const ART = {
 };
 
 /** Draws one component's artwork at its own size. */
-export default function PartArt({ type, def, state, running }) {
+export default function PartArt({ type, def, state, running, colour }) {
   const d = def || getDef(type);
   if (!d) return null;
   const Art = ART[type];
@@ -592,7 +601,7 @@ export default function PartArt({ type, def, state, running }) {
       </g>
     );
   }
-  return <Art w={d.w} h={d.h} state={state} running={running} />;
+  return <Art w={d.w} h={d.h} state={state} running={running} colour={colour} />;
 }
 
 /** Small thumbnail of the same artwork, for palettes and lists. */

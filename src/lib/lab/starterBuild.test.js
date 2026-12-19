@@ -37,4 +37,17 @@ describe('starter build', () => {
     const ledEnds = preWired.filter(w => w.to.compId.startsWith('led') && w.to.pinId === 'anode').map(w => w.to.compId);
     expect(new Set(ledEnds).size).toBe(3);
   });
+  it('Traffic Light: the LED fed from D11 is red, D12 yellow, D13 green', () => {
+    const traffic = LAB_EXPERIMENTS.find(e => e.id === 'traffic_light');
+    const { placed, preWired } = starterBuild(traffic, makeIdFactory());
+    const colourOf = (pin) => {
+      const toRes = preWired.find(w => w.from.compId === 'arduino_uno' && w.from.pinId === pin);
+      const resId = toRes.to.compId;
+      const toLed = preWired.find(w => w.from.compId === resId && w.to.pinId === 'anode');
+      return placed.find(p => p.id === toLed.to.compId).colour;
+    };
+    expect(colourOf('D11')).toBe('red');
+    expect(colourOf('D12')).toBe('yellow');
+    expect(colourOf('D13')).toBe('green');
+  });
 });

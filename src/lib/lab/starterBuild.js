@@ -12,7 +12,8 @@ export function starterBuild(experiment, makeId) {
   const placed = experiment.components.map((type, i) => {
     const k = seen[type] || 0;
     seen[type] = k + 1;
-    return { id: instanceId(type, k), type, x: 0, y: 0, rot: 0, _index: i };
+    const colour = experiment.colours?.[type]?.[k];
+    return { id: instanceId(type, k), type, colour, x: 0, y: 0, rot: 0, _index: i };
   });
 
   const starUsed = {};
