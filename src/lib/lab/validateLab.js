@@ -19,14 +19,25 @@ export function pinMatches(spec, actualType, actualPinId) {
   return false;
 }
 
+// Instance number of each placed part among parts of its type, in placement order:
+// the first LED is 0, the second 1, and so on. This is the same numbering
+// starterBuild uses, so a requirement {comp:'led', n:1} means the second LED.
+export function instanceNumbers(components) {
+  const seen = {}, inst = {};
+  components.forEach(c => { const k = seen[c.type] || 0; seen[c.type] = k + 1; inst[c.id] = k; });
+  return inst;
+}
+
+// Does one end of a requirement fit this placed part, instance and pin?
+function endFits(spec, compId, pinId, types, inst) {
+  return (spec.n ?? 0) === inst[compId] && pinMatches(spec, types[compId], pinId);
+}
+
 // Does a student wire satisfy a required connection (either direction)?
-function wireMatchesReq(wire, req, types) {
-  const fa = types[wire.from.compId], ta = types[wire.to.compId];
-  if (!fa || !ta) return false;
-  const a = { comp: fa, pin: wire.from.pinId };
-  const b = { comp: ta, pin: wire.to.pinId };
-  return (pinMatches(req.from, a.comp, a.pin) && pinMatches(req.to, b.comp, b.pin)) ||
-         (pinMatches(req.from, b.comp, b.pin) && pinMatches(req.to, a.comp, a.pin));
+function wireMatchesReq(wire, req, types, inst) {
+  const f = wire.from, t = wire.to;
+  return (endFits(req.from, f.compId, f.pinId, types, inst) && endFits(req.to, t.compId, t.pinId, types, inst)) ||
+         (endFits(req.from, t.compId, t.pinId, types, inst) && endFits(req.to, f.compId, f.pinId, types, inst));
 }
 
 // BFS from a component pin through pass-through components (resistor) to a board pin.
@@ -60,15 +71,15 @@ export function traceToBoard(wires, types, startCompId, startPinId) {
 }
 
 // Resolve code pins from the student's actual wiring.
+// A codePins entry may name an instance with n (default: the first part of that type).
 export function resolvePins(experiment, components, wires) {
   const types = {};
   components.forEach(c => { types[c.id] = c.type; });
-  const byType = {};
-  components.forEach(c => { byType[c.type] = c; });
+  const inst = instanceNumbers(components);
   const pins = {};
   for (const key of Object.keys(experiment.codePins || {})) {
     const cp = experiment.codePins[key];
-    const comp = byType[cp.trace];
+    const comp = components.find(c => c.type === cp.trace && inst[c.id] === (cp.n ?? 0));
     if (!comp) { pins[key] = null; continue; }
     pins[key] = traceToBoard(wires, types, comp.id, cp.pin);
   }
@@ -81,6 +92,9 @@ export function resolvePins(experiment, components, wires) {
 export function validateCircuit(experiment, components, wires) {
   const types = {};
   components.forEach(c => { types[c.id] = c.type; });
+  const inst = instanceNumbers(components);
+  const typeCount = {};
+  components.forEach(c => { typeCount[c.type] = (typeCount[c.type] || 0) + 1; });
   const presentTypes = new Set(components.map(c => c.type));
 
   const componentIssues = [];
@@ -96,13 +110,11 @@ export function validateCircuit(experiment, components, wires) {
   });
 
   const satisfied = new Array(experiment.required.length).fill(false);
-  const usedWire = new Set();
   const wireResults = wires.map((w, i) => {
     for (let r = 0; r < experiment.required.length; r++) {
       if (satisfied[r]) continue;
-      if (wireMatchesReq(w, experiment.required[r], types)) {
+      if (wireMatchesReq(w, experiment.required[r], types, inst)) {
         satisfied[r] = true;
-        usedWire.add(i);
         return { wireIdx: i, status: 'correct', reqIdx: r, reason: 'Correct connection' };
       }
     }
@@ -111,6 +123,25 @@ export function validateCircuit(experiment, components, wires) {
 
   const missing = [];
   experiment.required.forEach((r, i) => { if (!satisfied[i]) missing.push(i); });
+
+  // A part that is only partly wired: name the part and the connection it still needs.
+  const partLabel = (c) => {
+    const name = getDef(c.type)?.name || c.type;
+    if (c.colour) return `${name} (${c.colour})`;
+    return typeCount[c.type] > 1 ? `${name} ${inst[c.id] + 1}` : name;
+  };
+  const pinText = (spec) => {
+    if (spec.pin === '*') return 'either leg';
+    if (spec.pin === 'GND' || spec.pin === '5V') return spec.pin;
+    return getDef(spec.comp)?.pins.find(p => p.id === spec.pin)?.label || spec.pin;
+  };
+  missing.forEach(r => {
+    const req = experiment.required[r];
+    const a = components.find(c => c.type === req.from.comp && inst[c.id] === (req.from.n ?? 0));
+    const b = components.find(c => c.type === req.to.comp && inst[c.id] === (req.to.n ?? 0));
+    if (!a || !b) return; // a missing part is already reported above
+    componentIssues.push(`${partLabel(a)}: connect ${pinText(req.from)} to ${partLabel(b)} ${pinText(req.to)}.`);
+  });
 
   const valid = componentIssues.length === 0 && missing.length === 0 && wireResults.every(w => w.status === 'correct');
   return { valid, satisfied, wireResults, missing, componentIssues };

@@ -9,6 +9,7 @@ import {
 import { LAB_EXPERIMENTS, getExperiment, generateCode } from '@/lib/lab/labExperiments';
 import { starterBuild } from '@/lib/lab/starterBuild';
 import { validateTemplate, resolvePins } from '@/lib/lab/validateLab';
+import { planAddAll } from '@/lib/lab/addAll';
 import { createSimState, stepSim, simInputsFor } from '@/lib/lab/simulateLab';
 import {
   detectBoard, validateFreeBuild, resolveFreePins, freeWireStatuses,
@@ -32,7 +33,7 @@ import HelpMeBuild from './HelpMeBuild';
 import { toast } from '@/components/ui/use-toast';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { checkWire } from '@/lib/lab/wireAdvice';
-import { forSim } from '@/lib/lab/labComponents';
+import { forSim, getDef } from '@/lib/lab/labComponents';
 import { checkCircuit, blockingFaults } from '@/lib/lab/electrical';
 
 // Returns false when the device refuses the write (storage full, private mode).
@@ -225,10 +226,20 @@ export default function TinkercadLab({ onExit }) {
     setShowWelcome(false);
   };
   const addComponentsList = (types) => {
+    // Never add a second copy of a part already on the canvas (e.g. a second Uno).
+    const plan = planAddAll(components.map(c => c.type), types);
+    const nameOf = (t) => getDef(t)?.name || t;
+    if (plan.skipped.length) {
+      const names = [...new Set(plan.skipped.map(nameOf))].join(', ');
+      toast({ title: plan.add.length ? 'Some parts were already here' : 'Already on your workbench', description: `Not added twice: ${names}.` });
+    }
+    if (!plan.add.length) return;
     snapshot();
     const narrowList = typeof window !== 'undefined' && window.innerWidth < 640;
-    const cols = narrowList ? 2 : 3, gap = narrowList ? 220 : 260, sx = 120, sy = 120;
-    const placed = types.map((t, i) => ({ id: newId(), type: t, x: sx + (i % cols) * gap, y: sy + Math.floor(i / cols) * gap, rot: 0 }));
+    const cols = narrowList ? 2 : 3, gap = narrowList ? 220 : 260, sx = 120;
+    // New parts start below what is already there, so they never sit on top of it.
+    const sy = components.length ? Math.max(...components.map(c => c.y || 0)) + gap : 120;
+    const placed = plan.add.map((t, i) => ({ id: newId(), type: t, x: sx + (i % cols) * gap, y: sy + Math.floor(i / cols) * gap, rot: 0 }));
     setComponents(c => [...c, ...placed]);
     setShowWelcome(false);
     setTimeout(() => window.dispatchEvent(new CustomEvent('lab-fit')), 60);
