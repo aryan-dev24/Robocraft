@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { LAB_EXPERIMENTS, getExperiment, generateCode } from '@/lib/lab/labExperiments';
 import { starterBuild } from '@/lib/lab/starterBuild';
-import { validateCircuit, resolvePins } from '@/lib/lab/validateLab';
+import { validateTemplate, resolvePins } from '@/lib/lab/validateLab';
 import { createSimState, stepSim, simInputsFor } from '@/lib/lab/simulateLab';
 import {
   detectBoard, validateFreeBuild, resolveFreePins, freeWireStatuses,
@@ -131,7 +131,7 @@ export default function TinkercadLab({ onExit }) {
   }, [selectedId]);
 
   // ── derived ──
-  const templateValidation = useMemo(() => experiment ? validateCircuit(experiment, simComps, wires) : null, [experiment, simComps, wires]);
+  const templateValidation = useMemo(() => experiment ? validateTemplate(experiment, simComps, wires) : null, [experiment, simComps, wires]);
   const freeCheck = useMemo(() => free ? validateFreeBuild(simComps, wires) : null, [free, simComps, wires]);
   // What the circuit would actually do on a real board: an LED with no
   // resistor, a motor straight off a pin, a sensor with no ground.

@@ -172,27 +172,30 @@ void loop() {
     id: 'ldr_light', title: 'Automatic Street Light', icon: '🌙', difficulty: 'Beginner',
     description: 'An LDR switches the LED on when it gets dark.',
     board: 'arduino_uno',
-    components: ['arduino_uno', 'ldr', 'resistor', 'led'],
+    // resistor (index 2) is the LDR divider; resistor#1 limits the LED current.
+    components: ['arduino_uno', 'ldr', 'resistor', 'resistor', 'led'],
     required: [
       { from: { comp: 'arduino_uno', pin: '5V' }, to: { comp: 'ldr', pin: 'a' } },
       { from: { comp: 'ldr', pin: 'b' }, to: { comp: 'arduino_uno', pin: 'A0' } },
-      { from: { comp: 'ldr', pin: 'b' }, to: { comp: 'resistor', pin: '*' } },
-      { from: { comp: 'resistor', pin: '*' }, to: { comp: 'arduino_uno', pin: 'GND' } },
-      { from: { comp: 'arduino_uno', pin: 'D13' }, to: { comp: 'led', pin: 'anode' } },
+      { from: { comp: 'ldr', pin: 'b' }, to: { comp: 'resistor', n: 0, pin: '*' } },
+      { from: { comp: 'resistor', n: 0, pin: '*' }, to: { comp: 'arduino_uno', pin: 'GND' } },
+      { from: { comp: 'arduino_uno', pin: 'D13' }, to: { comp: 'resistor', n: 1, pin: '*' } },
+      { from: { comp: 'resistor', n: 1, pin: '*' }, to: { comp: 'led', pin: 'anode' } },
       { from: { comp: 'led', pin: 'cathode' }, to: { comp: 'arduino_uno', pin: 'GND' } },
     ],
-    codePins: { ldrPin: { trace: 'ldr', pin: 'b' }, ledPin: { trace: 'led', pin: 'anode' } },
-    sim: 'ir_sensor',
-    objective: 'Light below the threshold -> LED ON. Move the slider during the simulation.',
+    codePins: {},
+    sim: 'ldr_light',
+    objective: 'Light below the threshold -> LED ON. Move the light slider while it runs.',
     learn: [
       'The LDR and the resistor make a voltage divider: 5V -> LDR -> A0 -> resistor -> GND.',
       'analogRead() gives 0-1023 for the light falling on the LDR.',
-      'Choose a threshold and switch the LED with it.',
+      'The LED has its own 220Ω resistor: D13 -> resistor -> LED anode, cathode -> GND.',
       'Run, then move the light slider to see the LED change.',
     ],
-    code: (p) => `// Automatic street light - RoboCraft
-#define LDR ${p.ldrPin}
-#define LED_PIN ${p.ledPin}
+    code: () => `// Automatic street light - RoboCraft
+// Fixed by the wiring: LDR divider on A0, LED (with resistor) on D13.
+#define LDR A0
+#define LED_PIN 13
 #define THRESHOLD 400
 
 void setup() {

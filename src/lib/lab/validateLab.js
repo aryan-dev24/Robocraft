@@ -1,3 +1,4 @@
+import { checkCircuit, blockingFaults } from './electrical';
 // Validation: compares student wires against an experiment's required connections.
 import { getDef, isBoard} from './labComponents';
 
@@ -133,3 +134,13 @@ function explainWrong(wire, experiment, types) {
 }
 
 export function countRequired(experiment) { return experiment.required.length; }
+
+// Template check used by the lab header, Run button and validator alike.
+// Adds the blocking electrical faults (for example "LED without a resistor")
+// so a circuit that would be refused at Run is never shown as "CIRCUIT COMPLETE".
+export function validateTemplate(experiment, components, wires) {
+  const base = validateCircuit(experiment, components, wires);
+  const dangers = blockingFaults(checkCircuit(components, wires));
+  if (!dangers.length) return base;
+  return { ...base, valid: false, componentIssues: [...base.componentIssues, ...dangers.map(d => d.title)] };
+}

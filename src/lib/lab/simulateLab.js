@@ -30,6 +30,13 @@ export function stepSim(experiment, pins, state, inputs, dt) {
       s.ledOn = name === 'GREEN';
       break;
     }
+    case 'ldr_light': {
+      // Light slider 0-100 -> analogRead 0-1023. Dark (below 400) turns the LED on.
+      const light = Math.round((inputs.knob ?? 50) / 100 * 1023);
+      s.ledOn = light < 400;
+      if (s.t - s.lastSerial >= 300) { serial = s.ledOn ? `Dark (${light}) -> light ON` : `Bright (${light}) -> light OFF`; s.lastSerial = s.t; }
+      break;
+    }
     case 'push_button': {
       s.ledOn = !!inputs.buttonPressed;
       if (s.ledOn !== s.prevButton) { serial = s.ledOn ? 'Button: PRESSED  -> LED ON' : 'Button: released -> LED OFF'; s.prevButton = s.ledOn; s.lastSerial = s.t; }
@@ -67,6 +74,7 @@ export function simInputsFor(experiment) {
     case 'push_button': return { button: true };
     case 'ir_sensor':
     case 'ultrasonic': return { object: true };
+    case 'ldr_light': return { knob: true };
     default: return {};
   }
 }
