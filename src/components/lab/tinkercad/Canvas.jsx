@@ -239,11 +239,11 @@ export default function Canvas({
         <rect width="100%" height="100%" fill="url(#labGridSmall)" />
         <rect width="100%" height="100%" fill="url(#labGridBig)" />
         <g transform={`translate(${view.x},${view.y}) scale(${view.scale})`}>
-          {/* components */}
+          {/* part bodies: under the wires */}
           {components.map(comp => (
             <ComponentNode key={comp.id} comp={comp} def={getDef(comp.type)} selected={selectedId === comp.id}
               wires={wires} simState={simState} running={running}
-              onPointerDown={e => onPointerDownComp(e, comp)} onPinDown={(e, pid) => { e.stopPropagation(); onPinDown(comp.id, pid); }} />
+              onPointerDown={e => onPointerDownComp(e, comp)} onPinDown={(e, pid) => { e.stopPropagation(); onPinDown(comp.id, pid); }} layer="body" />
           ))}
           {/* wires: drawn over the parts so each wire ends on its pin; click-through so pins stay tappable */}
           <g pointerEvents="none">
@@ -284,6 +284,12 @@ export default function Canvas({
           })()}
 
           </g>
+          {/* name tags and pins: over the wires, so no wire crosses a label */}
+          {components.map(comp => (
+            <ComponentNode key={comp.id} comp={comp} def={getDef(comp.type)} selected={selectedId === comp.id}
+              wires={wires} simState={simState} running={running}
+              onPointerDown={e => onPointerDownComp(e, comp)} onPinDown={(e, pid) => { e.stopPropagation(); onPinDown(comp.id, pid); }} layer="overlay" />
+          ))}
         </g>
       </svg>
 
@@ -299,7 +305,8 @@ export default function Canvas({
   );
 }
 
-function ComponentNode({ comp, def, selected, wires, simState, running, onPointerDown, onPinDown }) {
+// layer: 'body' (artwork, drag handle), 'overlay' (name tag and pins), or 'both'.
+function ComponentNode({ comp, def, selected, wires, simState, running, onPointerDown, onPinDown, layer = 'both' }) {
   if (!def) return null;
   // Half the distance between neighbouring pins, so every tap lands on the
   // pin nearest the finger and never on its neighbour.
@@ -320,11 +327,14 @@ function ComponentNode({ comp, def, selected, wires, simState, running, onPointe
   });
   return (
     <g transform={`translate(${comp.x},${comp.y}) rotate(${rot} ${def.w / 2} ${def.h / 2})`}
-      onPointerDown={onPointerDown} style={{ cursor: 'grab' }}>
+      onPointerDown={layer === 'overlay' ? undefined : onPointerDown} style={layer === 'overlay' ? undefined : { cursor: 'grab' }}>
+      {layer !== 'overlay' && (<>
       {/* shadow + realistic artwork */}
       <rect x={4} y={6} width={def.w - 8} height={def.h - 6} rx={8} fill="rgba(15,23,42,0.18)" />
       <PartArt type={comp.type} def={def} state={partState} running={running} colour={comp.colour} />
       {selected && <rect x={-4} y={-4} width={def.w + 8} height={def.h + 8} rx={10} fill="none" stroke="#0EA5E9" strokeWidth={2} strokeDasharray="6 4" />}
+      </>)}
+      {layer !== 'body' && (<>
 
       {/* name tag */}
       <g transform={`rotate(${-rot} ${def.w / 2} ${def.h + 14})`}>
@@ -368,6 +378,7 @@ function ComponentNode({ comp, def, selected, wires, simState, running, onPointe
           </g>
         );
       })}
+      </>)}
     </g>
   );
 }

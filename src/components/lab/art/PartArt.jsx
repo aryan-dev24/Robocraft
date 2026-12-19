@@ -346,7 +346,7 @@ function Resistor({ w, h }) {
       {/* 220 ohm: red, red, brown, then gold */}
       {band(w * 0.33, '#d62828', 0)}{band(w * 0.43, '#d62828', 1)}{band(w * 0.53, '#7a4a1d', 2)}{band(w * 0.66, '#d4af37', 3)}
       <rect x={x0 + 4} y={cy - bh * 0.3} width={x1 - x0 - 8} height={2.4} rx={1.2} fill="#fff" opacity={0.32} />
-      <text x={w / 2} y={cy + bh * 0.5 + 12} textAnchor="middle" fontSize={8} fill="#64748b" fontFamily="system-ui, sans-serif">220Ω</text>
+      {/* The value (220Ω) is on the part name tag below, so it is not repeated here. */}
     </g>
   );
 }
