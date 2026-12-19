@@ -86,8 +86,13 @@ export function validateCircuit(experiment, components, wires) {
   for (const t of experiment.components) {
     if (!presentTypes.has(t)) componentIssues.push(`Missing: ${getDef(t)?.name || t}`);
   }
-  // discourage extras
-  // (extras are allowed but not flagged to keep UX simple)
+  // Every placed part must be wired. Extra parts are allowed, but an unwired
+  // part is never a finished circuit (it previously passed as "All connections correct").
+  const wiredIds = new Set();
+  wires.forEach(w => { wiredIds.add(w.from.compId); wiredIds.add(w.to.compId); });
+  components.forEach(c => {
+    if (!wiredIds.has(c.id)) componentIssues.push(`${getDef(c.type)?.name || c.type} is not connected to anything.`);
+  });
 
   const satisfied = new Array(experiment.required.length).fill(false);
   const usedWire = new Set();

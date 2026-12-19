@@ -7,6 +7,7 @@ import {
   PanelLeftClose, X, Save, FolderOpen, Blocks, Cpu, Sparkles, Wrench, Terminal, Maximize2, LayoutGrid, Box,
 } from 'lucide-react';
 import { LAB_EXPERIMENTS, getExperiment, generateCode } from '@/lib/lab/labExperiments';
+import { starterBuild } from '@/lib/lab/starterBuild';
 import { validateCircuit, resolvePins } from '@/lib/lab/validateLab';
 import { createSimState, stepSim, simInputsFor } from '@/lib/lab/simulateLab';
 import {
@@ -274,25 +275,13 @@ export default function TinkercadLab({ onExit }) {
     // lay the parts out to suit the screen so the fit zoom stays readable
     const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
     const cols = narrow ? 2 : 3, gapX = narrow ? 300 : 340, gapY = narrow ? 230 : 280;
-    const placed = exp.components.map((t, i) => ({
-      id: t, type: t,
-      x: 160 + (i % cols) * gapX,
-      y: 160 + Math.floor(i / cols) * gapY,
-      rot: 0,
+    const built = starterBuild(exp, newId);
+    const placed = built.placed.map(p => ({
+      id: p.id, type: p.type, rot: 0,
+      x: 160 + (p._index % cols) * gapX,
+      y: 160 + Math.floor(p._index / cols) * gapY,
     }));
-    const starUsed = {};
-    const preWired = exp.required.map(r => {
-      const end = (e) => {
-        let pinId = e.pin;
-        if (pinId === '*') { // symmetric terminals: first free wire uses 'a', second 'b'
-          const c = starUsed[e.comp] || 0;
-          pinId = c === 0 ? 'a' : 'b';
-          starUsed[e.comp] = c + 1;
-        }
-        return { compId: e.comp, pinId };
-      };
-      return { id: newId(), from: end(r.from), to: end(r.to) };
-    });
+    const preWired = built.preWired;
     setComponents(placed);
     setWires(preWired);
     [80, 420].forEach(ms => setTimeout(() => window.dispatchEvent(new CustomEvent('lab-fit')), ms));

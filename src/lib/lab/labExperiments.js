@@ -118,25 +118,35 @@ export const LAB_EXPERIMENTS = [
     id: 'traffic_light', title: 'Traffic Light', icon: '🚦', difficulty: 'Beginner',
     description: 'Red, yellow and green LEDs in a repeating traffic-light cycle.',
     board: 'arduino_uno',
-    components: ['arduino_uno', 'led', 'resistor'],
+    components: ['arduino_uno', 'led', 'led', 'led', 'resistor', 'resistor', 'resistor'],
+    // Colour is fixed by pin: D11 = red, D12 = yellow, D13 = green.
+    // `n` picks the copy: 0 = first LED/resistor, 1 = second, 2 = third.
+    // Each LED has its own resistor on its pin, and its cathode goes to GND.
     required: [
-      { from: { comp: 'arduino_uno', pin: 'D13' }, to: { comp: 'resistor', pin: '*' } },
-      { from: { comp: 'resistor', pin: '*' }, to: { comp: 'led', pin: 'anode' } },
-      { from: { comp: 'led', pin: 'cathode' }, to: { comp: 'arduino_uno', pin: 'GND' } },
+      { from: { comp: 'arduino_uno', pin: 'D11' }, to: { comp: 'resistor', n: 0, pin: '*' } },
+      { from: { comp: 'resistor', n: 0, pin: '*' }, to: { comp: 'led', n: 0, pin: 'anode' } },
+      { from: { comp: 'led', n: 0, pin: 'cathode' }, to: { comp: 'arduino_uno', pin: 'GND' } },
+      { from: { comp: 'arduino_uno', pin: 'D12' }, to: { comp: 'resistor', n: 1, pin: '*' } },
+      { from: { comp: 'resistor', n: 1, pin: '*' }, to: { comp: 'led', n: 1, pin: 'anode' } },
+      { from: { comp: 'led', n: 1, pin: 'cathode' }, to: { comp: 'arduino_uno', pin: 'GND' } },
+      { from: { comp: 'arduino_uno', pin: 'D13' }, to: { comp: 'resistor', n: 2, pin: '*' } },
+      { from: { comp: 'resistor', n: 2, pin: '*' }, to: { comp: 'led', n: 2, pin: 'anode' } },
+      { from: { comp: 'led', n: 2, pin: 'cathode' }, to: { comp: 'arduino_uno', pin: 'GND' } },
     ],
-    codePins: { ledPin: { trace: 'led', pin: 'anode' } },
-    sim: 'led_blink',
+    codePins: {},
+    sim: 'traffic_light',
     objective: 'Green 5 s -> yellow 2 s -> red 5 s, forever.',
     learn: [
-      'Place an Arduino Uno, an LED and a 220Ω resistor.',
-      'Wire D13 -> resistor -> LED anode, and LED cathode -> GND.',
-      'Add two more LEDs on D11 and D12 the same way for a full traffic light.',
-      'Check the circuit, then Run and watch the Serial Monitor.',
+      'Place an Arduino Uno, three LEDs and three 220Ω resistors.',
+      'For each LED: Arduino pin -> resistor -> LED anode, and LED cathode -> GND.',
+      'Red LED on D11, yellow LED on D12, green LED on D13.',
+      'Check the circuit, then Run and watch the LEDs and the Serial Monitor match.',
     ],
-    code: (p) => `// Traffic light - RoboCraft
+    code: () => `// Traffic light - RoboCraft
+// Colour is fixed by pin: RED on D11, YELLOW on D12, GREEN on D13.
 #define RED 11
 #define YELLOW 12
-#define GREEN ${p.ledPin}
+#define GREEN 13
 
 void show(int r, int y, int g, const char *name, int ms) {
   digitalWrite(RED, r);

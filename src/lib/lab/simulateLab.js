@@ -22,6 +22,14 @@ export function stepSim(experiment, pins, state, inputs, dt) {
       if (s.t - s.lastSerial >= 500) { serial = `LED: ${s.ledOn ? 'ON' : 'OFF'}`; s.lastSerial = s.t; }
       break;
     }
+    case 'traffic_light': {
+      // Same timings as the template sketch: green 5 s, yellow 2 s, red 5 s.
+      const phase = s.t % 12000;
+      const name = phase < 5000 ? 'GREEN' : phase < 7000 ? 'YELLOW' : 'RED';
+      if (name !== s.trafficPhase) { serial = name === 'GREEN' ? 'GREEN - go' : name === 'YELLOW' ? 'YELLOW - slow down' : 'RED - stop'; s.trafficPhase = name; }
+      s.ledOn = name === 'GREEN';
+      break;
+    }
     case 'push_button': {
       s.ledOn = !!inputs.buttonPressed;
       if (s.ledOn !== s.prevButton) { serial = s.ledOn ? 'Button: PRESSED  -> LED ON' : 'Button: released -> LED OFF'; s.prevButton = s.ledOn; s.lastSerial = s.t; }
