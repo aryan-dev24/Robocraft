@@ -285,13 +285,21 @@ export default function TinkercadLab({ onExit }) {
     // student can rewire, break and rebuild it.
     // lay the parts out to suit the screen so the fit zoom stays readable
     const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+    // The board (first in every template) sits at the left. The Uno's drawn
+    // width is about 380 units, so every other part starts well to its right:
+    // nothing is laid over the board's pins or labels.
     const cols = narrow ? 2 : 3, gapX = narrow ? 300 : 340, gapY = narrow ? 230 : 280;
+    const BOARD_X = 160, BOARD_Y = 160, PART_X = 620;
     const built = starterBuild(exp, newId);
-    const placed = built.placed.map(p => ({
-      id: p.id, type: p.type, rot: 0, colour: p.colour,
-      x: 160 + (p._index % cols) * gapX,
-      y: 160 + Math.floor(p._index / cols) * gapY,
-    }));
+    const placed = built.placed.map(p => {
+      const isFirst = p._index === 0;
+      const k = p._index - 1;
+      return {
+        id: p.id, type: p.type, rot: 0, colour: p.colour,
+        x: isFirst ? BOARD_X : PART_X + (k % cols) * gapX,
+        y: isFirst ? BOARD_Y : BOARD_Y + Math.floor(k / cols) * gapY,
+      };
+    });
     const preWired = built.preWired;
     setComponents(placed);
     setWires(preWired);

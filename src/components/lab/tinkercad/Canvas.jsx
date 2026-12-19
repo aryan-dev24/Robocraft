@@ -239,7 +239,14 @@ export default function Canvas({
         <rect width="100%" height="100%" fill="url(#labGridSmall)" />
         <rect width="100%" height="100%" fill="url(#labGridBig)" />
         <g transform={`translate(${view.x},${view.y}) scale(${view.scale})`}>
-          {/* wires */}
+          {/* components */}
+          {components.map(comp => (
+            <ComponentNode key={comp.id} comp={comp} def={getDef(comp.type)} selected={selectedId === comp.id}
+              wires={wires} simState={simState} running={running}
+              onPointerDown={e => onPointerDownComp(e, comp)} onPinDown={(e, pid) => { e.stopPropagation(); onPinDown(comp.id, pid); }} />
+          ))}
+          {/* wires: drawn over the parts so each wire ends on its pin; click-through so pins stay tappable */}
+          <g pointerEvents="none">
           {wires.map((w, i) => {
             const fc = components.find(c => c.id === w.from.compId);
             const tc = components.find(c => c.id === w.to.compId);
@@ -276,16 +283,11 @@ export default function Canvas({
             );
           })()}
 
-          {/* components */}
-          {components.map(comp => (
-            <ComponentNode key={comp.id} comp={comp} def={getDef(comp.type)} selected={selectedId === comp.id}
-              wires={wires} simState={simState} running={running}
-              onPointerDown={e => onPointerDownComp(e, comp)} onPinDown={(e, pid) => { e.stopPropagation(); onPinDown(comp.id, pid); }} />
-          ))}
+          </g>
         </g>
       </svg>
 
-      <div className={`absolute left-2 bottom-2 text-[10px] px-2 py-1 rounded-lg pointer-events-none shadow-sm ${
+      <div className={`absolute left-1/2 -translate-x-1/2 bottom-2 whitespace-nowrap text-[10px] px-2 py-1 rounded-lg pointer-events-none shadow-sm ${
         pendingWire ? 'bg-cyan-500 text-white font-semibold' : 'bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'}`}>
         {pendingWire
           ? 'Now tap the other pin · tap the same pin again to cancel'
