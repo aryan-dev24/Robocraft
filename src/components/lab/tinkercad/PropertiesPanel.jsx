@@ -1,4 +1,5 @@
 import React from 'react';
+import { describeStep } from '@/lib/lab/safeBuild';
 import { getDef } from '@/lib/lab/labComponents';
 import { Trash2, RotateCw, Info, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Wrench } from 'lucide-react';
 
@@ -84,7 +85,7 @@ export default function PropertiesPanel({ selected, components, wires, experimen
               <div className="text-[11px] text-foreground/90">
                 <p className="mb-1.5">Next connection:</p>
                 <div className="glass rounded-lg p-2 font-mono text-[10px]">
-                  <span className="text-cyan-400">{getDef(helpStep.compType)?.name}</span> {helpStep.compPin} → <span className="text-cyan-400">{helpStep.boardPin}</span>
+                  <span className="text-cyan-400">{describeStep(helpStep).from}</span> → <span className="text-cyan-400">{describeStep(helpStep).to}</span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1.5">Click the two pins to connect them.</p>
               </div>

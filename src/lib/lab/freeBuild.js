@@ -333,6 +333,9 @@ function compatible(pinType, needType) {
   return pinType === 'digital' || pinType === 'pwm';
 }
 
+// Serial pins that sensors and LEDs must not use.
+export const SERIAL_PINS = ['D0', 'D1', 'TX', 'RX', 'GPIO1', 'GPIO3'];
+
 export function assignWiring(componentTypes, boardType) {
   const boardDef = getDef(boardType);
   if (!boardDef) return [];
@@ -340,22 +343,27 @@ export function assignWiring(componentTypes, boardType) {
   const used = new Set();
   const guide = [];
   const take = (pinId) => { used.add(pinId); return pinId; };
-  const freePin = (need) => boardDef.pins.find(p => compatible(p.type, need) && !used.has(p.id));
+  // Serial pins (D0/D1 on an Uno) are kept free: they carry the USB serial link,
+  // so a sensor or LED wired there fights the computer and the upload.
+  const freePin = (need) => boardDef.pins.find(p => compatible(p.type, need) && !used.has(p.id) && (need === 'power' || !SERIAL_PINS.includes(p.id)));
 
   const powerPinId = isEsp ? '3V3' : '5V';
+  const seen = {};
   componentTypes.forEach(t => {
     const def = getDef(t);
     if (!def || isBoard(t)) return;
+    const inst = seen[t] || 0; seen[t] = inst + 1; // which copy of this part type (0, 1, ...)
     def.pins.forEach(pin => {
+      // Power and ground rails are shared: every part may use the same 5V (or 3V3) and GND pin.
       if (pin.type === 'power') {
-        const bp = boardDef.pins.find(p => p.id === powerPinId && !used.has(p.id)) || freePin('power');
-        if (bp) guide.push({ compType: t, compPin: pin.id, boardPin: take(bp.id) });
-      } else if (pin.type === 'ground') {
-        const bp = boardDef.pins.find(p => p.type === 'ground' && !used.has(p.id));
-        if (bp) guide.push({ compType: t, compPin: pin.id, boardPin: take(bp.id) });
+        const bp = boardDef.pins.find(p => p.id === powerPinId) || boardDef.pins.find(p => p.type === 'power');
+        if (bp) guide.push({ compType: t, compPin: pin.id, inst, boardPin: bp.id });
+      } else if (pin.type === 'ground' || pin.type === 'minus') { // 'minus' = an LED cathode: it returns to GND
+        const bp = boardDef.pins.find(p => p.type === 'ground');
+        if (bp) guide.push({ compType: t, compPin: pin.id, inst, boardPin: bp.id });
       } else {
         const bp = freePin(pin.type);
-        if (bp) guide.push({ compType: t, compPin: pin.id, boardPin: take(bp.id) });
+        if (bp) guide.push({ compType: t, compPin: pin.id, inst, boardPin: take(bp.id) });
       }
     });
   });
@@ -363,20 +371,27 @@ export function assignWiring(componentTypes, boardType) {
 }
 
 // ── Next unwired guide step (for "Help Me Build It") ──
+// One step is a wire between two pins. It is either board pin -> part pin
+// (boardPin set), or part pin -> part pin (from set, e.g. resistor -> LED).
+function wireJoins(w, aId, aPin, bId, bPin) {
+  return (w.from.compId === aId && w.from.pinId === aPin && w.to.compId === bId && w.to.pinId === bPin) ||
+         (w.to.compId === aId && w.to.pinId === aPin && w.from.compId === bId && w.from.pinId === bPin);
+}
 export function nextWiringStep(guide, components, wires) {
   if (!guide || !guide.length) return null;
-  const types = {};
-  components.forEach(c => { types[c.id] = c.type; });
+  const board = components.find(c => isBoard(c.type));
+  const copy = (type, inst) => components.filter(c => c.type === type)[inst || 0];
   for (const g of guide) {
-    const comp = components.find(c => c.type === g.compType);
+    const comp = copy(g.compType, g.inst);
     if (!comp) return g; // not placed yet
-    const satisfied = wires.some(w => {
-      const ends = [w.from, w.to];
-      const toBoard = ends.find(e => isBoard(types[e.compId]) && e.pinId === g.boardPin);
-      const toComp = ends.find(e => e.compId === comp.id && e.pinId === g.compPin);
-      return toBoard && toComp;
-    });
-    if (!satisfied) return g;
+    let done;
+    if (g.from) {
+      const src = copy(g.from.compType, g.from.inst);
+      done = !!src && wires.some(w => wireJoins(w, src.id, g.from.compPin, comp.id, g.compPin));
+    } else {
+      done = !!board && wires.some(w => wireJoins(w, board.id, g.boardPin, comp.id, g.compPin));
+    }
+    if (!done) return g;
   }
   return null;
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { backend } from '@/api/client';
 import { LAB_COMPONENTS, getDef } from '@/lib/lab/labComponents';
-import { assignWiring } from '@/lib/lab/freeBuild';
+import { makeSafeBuild, describeStep } from '@/lib/lab/safeBuild';
 import { X, Sparkles, Loader2, Check, ArrowRight, Wrench, Plus } from 'lucide-react';
 
 const EXAMPLES = [
@@ -39,8 +39,10 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
       });
       const comps = (res.components || []).filter(t => LAB_COMPONENTS[t]);
       if (!comps.includes(boardType)) comps.unshift(boardType);
-      const guide = assignWiring(comps, boardType);
-      setResult({ goal: res.goal || prompt, components: comps, plan: res.plan || [], guide });
+      // Check the suggestion against the lab's safety rules before showing it.
+      const safe = makeSafeBuild({ prompt, types: comps, boardType, plan: res.plan || [] });
+      if (!safe.ok) { setError(safe.refusal); return; }
+      setResult({ goal: res.goal || prompt, components: safe.types, plan: safe.plan, guide: safe.guide, notes: safe.notes });
     } catch (e) {
       setError('Could not reach the assistant. Try "Start From Scratch" and add components manually.');
     } finally { setLoading(false); }
@@ -91,6 +93,7 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
             <div className="glass rounded-xl p-3 border-l-2 border-cyan-500">
               <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-1">Your Project</p>
               <p className="text-sm font-medium">Goal: {result.goal}</p>
+              {(result.notes || []).map(n => <p key={n} className="text-[11px] text-muted-foreground mt-1">{n}</p>)}
             </div>
 
             <div>
@@ -131,9 +134,9 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
               <div className="glass rounded-xl p-3 space-y-1 max-h-40 overflow-y-auto">
                 {result.guide.map((g, i) => (
                   <div key={i} className="text-[11px] text-foreground/85 flex items-center gap-1.5">
-                    <span className="text-cyan-400 font-mono">{g.boardPin}</span>
+                    <span className="text-cyan-400 font-mono">{describeStep(g).from}</span>
                     <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                    <span>{getDef(g.compType)?.name} {g.compPin}</span>
+                    <span>{describeStep(g).to}</span>
                   </div>
                 ))}
               </div>
