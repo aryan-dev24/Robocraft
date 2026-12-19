@@ -31,6 +31,7 @@ import BuildAnything from './BuildAnything';
 import WorkflowStepper from './WorkflowStepper';
 import HelpMeBuild from './HelpMeBuild';
 import { toast } from '@/components/ui/use-toast';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { checkWire } from '@/lib/lab/wireAdvice';
 import { forSim, getDef } from '@/lib/lab/labComponents';
@@ -92,6 +93,7 @@ export default function TinkercadLab({ onExit }) {
 
   // modals
   const [showBuildAnything, setShowBuildAnything] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const [showSaves, setShowSaves] = useState(false);
@@ -252,7 +254,17 @@ export default function TinkercadLab({ onExit }) {
     setWires(w => w.filter(x => x.from.compId !== selectedId && x.to.compId !== selectedId));
     setSelectedId(null);
   };
-  const clearAll = () => { snapshot(); setUserCode(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setShowWelcome(true); setRunning(false); };
+  // Clear empties the workbench (parts, wires, serial output). Undo brings it back.
+  const clearAll = () => { snapshot(); setUserCode(null); setCodeError(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setSerial([]); setRunning(false); setShowWelcome(true); setShowSerial(false); };
+  // Start From Scratch is a true free build: the template's title, objective,
+  // checklist, code, serial output and validation are all dropped, not just hidden.
+  const startFromScratch = () => {
+    snapshot();
+    setExperimentId(null); setUserCode(null); setCodeError(null);
+    setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
+    setWiringGuide(null); setRunning(false); setSerial([]); setSimState(createFreeSimState()); setShowSerial(false);
+    setShowWelcome(false); setShowTemplates(false); setShowComponents(false); setInspectorOpen(false);
+  };
 
   // Wiring is two taps: one pin, then the other. Nothing is dragged.
   const onPinDown = (compId, pinId) => {
@@ -393,7 +405,7 @@ export default function TinkercadLab({ onExit }) {
           <button aria-label="Redo" onClick={redo} disabled={!future.length} title="Redo" className="p-1.5 rounded-lg glass text-cyan-500 disabled:opacity-30 hidden sm:block tap-target"><Redo2 className="w-4 h-4" /></button>
           <button aria-label="Save" onClick={saveBuild} title="Save build" className="p-1.5 rounded-lg glass text-cyan-500 tap-target"><Save className="w-4 h-4" /></button>
           <button onClick={() => setShowSaves(true)} title="My builds" className="p-1.5 rounded-lg glass text-cyan-500"><FolderOpen className="w-4 h-4" /></button>
-          <button aria-label="Delete" onClick={clearAll} title="Clear" className="p-1.5 rounded-lg glass text-red-400 hidden sm:block tap-target"><Trash2 className="w-4 h-4" /></button>
+          <button aria-label="Delete" onClick={() => setConfirmClear(true)} title="Clear" className="p-1.5 rounded-lg glass text-red-400 hidden sm:block tap-target"><Trash2 className="w-4 h-4" /></button>
           <button onClick={() => setShowTemplates(true)} title="Projects" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass text-cyan-500 text-[11px] font-bold hover:bg-cyan-500/10 transition-colors hidden md:flex"><LayoutGrid className="w-3.5 h-3.5" /><span>Projects</span></button>
           <button onClick={() => setShowCode(true)} title="Code" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass text-cyan-400 text-[11px] font-bold hover:bg-cyan-500/10 transition-colors hidden md:flex"><Code2 className="w-3.5 h-3.5" /><span>Code</span></button>
           <button onClick={() => setShowSerial(s => !s)} title="Serial" className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors hidden md:flex ${showSerial ? 'bg-green-500/20 text-green-400' : 'glass text-cyan-400 hover:bg-cyan-500/10'}`}><Terminal className="w-3.5 h-3.5" /><span>Serial</span></button>
@@ -479,10 +491,22 @@ export default function TinkercadLab({ onExit }) {
             bottomInset={showSerial ? 208 : 0}
           />
           </ErrorBoundary>
+          <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Clear the workbench?</AlertDialogTitle>
+                <AlertDialogDescription>This removes every part and wire and clears the serial output. You can bring it back with Undo.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep my build</AlertDialogCancel>
+                <AlertDialogAction onClick={() => { setConfirmClear(false); clearAll(); }}>Clear</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           {showWelcome && components.length === 0 && (
             <LabWelcome
               onBuildAnything={() => { setShowWelcome(false); setShowBuildAnything(true); }}
-              onScratch={() => setShowWelcome(false)}
+              onScratch={startFromScratch}
               onPickExperiment={chooseExperiment}
             />
           )}
