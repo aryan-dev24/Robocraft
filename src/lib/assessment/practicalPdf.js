@@ -1,8 +1,13 @@
-// Practical file (internal assessment) as a printable PDF, school layout:
+// Practical-file PRACTICE DRAFT as a printable PDF, school layout:
 // cover → certificate → index → for each program: question, algorithm, program,
 // variable description table, output, and a teacher's signature line.
+// It is a scaffold, not a finished submittable file: the own-work disclosure
+// is printed on the cover, certificate and acknowledgement pages, numbering
+// comes from array position only, and error/traceback text is never printed
+// as a program's output.
 import { downloadFile } from '@/lib/platform';
 import { pdfSafe } from '@/lib/exam/paperPdf';
+import { DRAFT_DISCLOSURE, numberPrograms, safeOutput } from '@/lib/assessment/outputGuard';
 
 export async function buildPracticalPdf(details, items) {
   const { jsPDF } = await import('jspdf');
@@ -57,14 +62,16 @@ export async function buildPracticalPdf(details, items) {
   };
 
   const d = details;
+  const numbered = numberPrograms(items); // single numbering source: array order
   // ── cover ──
   border();
   y = 150;
   text(d.school || 'School', { size: 22, bold: true, align: 'center', color: [15, 60, 120] });
   y += 6; text(d.subject || 'Robotics and Artificial Intelligence', { size: 15, align: 'center' });
-  y += 30; text('PRACTICAL FILE', { size: 30, bold: true, align: 'center' });
+  y += 30; text('PRACTICAL FILE — DRAFT', { size: 26, bold: true, align: 'center' });
   y += 6; text(`Session ${d.session || ''}`, { size: 13, align: 'center' });
-  y += 70;
+  y += 14; text(DRAFT_DISCLOSURE, { size: 10, align: 'center', color: [120, 60, 20], gap: 5 });
+  y += 44;
   [['Name', d.name], ['Class & Section', `${d.className || ''} ${d.section ? '- ' + d.section : ''}`], ['Roll No.', d.roll], ['UID / Index No.', d.uid], ['Submitted to', d.teacher]].forEach(([k, v]) => {
     if (!v || !String(v).trim()) return;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(`${k}:`, W / 2 - 120, y);
@@ -76,6 +83,7 @@ export async function buildPracticalPdf(details, items) {
   text('CERTIFICATE', { size: 22, bold: true, align: 'center' });
   y += 30;
   text(`This is to certify that ${d.name || '__________'} of class ${d.className || '____'}${d.section ? ' ' + d.section : ''}, Roll No. ${d.roll || '____'}, has satisfactorily completed the practical work in ${d.subject || 'Robotics and Artificial Intelligence'} as prescribed by the school during the academic session ${d.session || '________'}.`, { size: 12.5, gap: 8 });
+  y += 10; text(DRAFT_DISCLOSURE, { size: 9.5, color: [120, 60, 20], gap: 5 });
   y = H - 170;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
   doc.line(M, y, M + 150, y); doc.line(W - M - 150, y, W - M, y);
@@ -88,14 +96,15 @@ export async function buildPracticalPdf(details, items) {
   y += 24;
   text(d.ack || `I would like to express my sincere gratitude to my teacher ${d.teacher || ''} for the guidance and support throughout this practical work, and to my principal for providing the laboratory facilities. I also thank my parents and friends for their encouragement.`, { size: 12, gap: 8 });
   y += 30; text(d.name || '', { size: 12, bold: true });
+  y += 16; text(DRAFT_DISCLOSURE, { size: 9.5, color: [120, 60, 20], gap: 5 });
 
   const pageOf = [];
 
   // ── programs ──
-  items.forEach((it, i) => {
+  numbered.forEach((it, i) => {
     doc.addPage(); border(); y = M + 6;
     pageOf[i] = doc.getNumberOfPages();
-    text(`Program ${i + 1}`, { size: 10, color: [100, 100, 110] });
+    text(`Program ${it.programNo}`, { size: 10, color: [100, 100, 110] });
     text(it.title, { size: 15, bold: true });
     heading('Question');
     text(it.question, { size: 11, gap: 5 });
@@ -112,7 +121,7 @@ export async function buildPracticalPdf(details, items) {
     }
     heading('Output');
     if (it.input) text(`Input given: ${it.input.replace(/\n/g, ', ')}`, { size: 10, color: [90, 90, 100] });
-    code(it.output || '(Run the program in the app to record its output.)');
+    code(safeOutput(it.output)); // a traceback is never printed as output
     ensure(50); y += 26;
     doc.setDrawColor(120); doc.line(W - M - 140, y, W - M, y);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text("Teacher's signature", W - M - 140, y + 12);
@@ -122,8 +131,8 @@ export async function buildPracticalPdf(details, items) {
   const before = doc.getNumberOfPages();
   doc.addPage(); border(); y = M + 10;
   text('INDEX', { size: 18, bold: true, align: 'center' }); y += 10;
-  const est = Math.ceil((items.length + 1) / 30); // index pages (≈30 rows per page)
-  table(['No.', 'Program', 'Page', 'Date', 'Sign'], items.map((it, i) => [String(i + 1), it.title, String(pageOf[i] + est), it.date || '', '']), [36, W - 2 * M - 36 - 50 - 80 - 70, 50, 80, 70]);
+  const est = Math.ceil((numbered.length + 1) / 30); // index pages (≈30 rows per page)
+  table(['No.', 'Program', 'Page', 'Date', 'Sign'], numbered.map((it, i) => [String(it.programNo), it.title, String(pageOf[i] + est), it.date || '', '']), [36, W - 2 * M - 36 - 50 - 80 - 70, 50, 80, 70]);
   const idxPages = doc.getNumberOfPages() - before;
   for (let k = 0; k < idxPages; k++) doc.movePage(before + 1 + k, 4 + k);
 
@@ -133,13 +142,13 @@ export async function buildPracticalPdf(details, items) {
     doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120);
     doc.text(d.name ? `${pdfSafe(d.name)} - Practical File` : 'Practical File', M, H - 32);
     doc.text(String(p), W - M, H - 32, { align: 'right' });
-    doc.setFontSize(7); doc.setTextColor(150); doc.text('Made with RoboCraft by Aryan', W / 2, H - 32, { align: 'center' });
+    doc.setFontSize(7); doc.setTextColor(150); doc.text('Practice draft made with RoboCraft help — verify yourself before submission', W / 2, H - 32, { align: 'center' });
   }
   return doc;
 }
 
 export async function downloadPracticalPdf(details, items) {
   const doc = await buildPracticalPdf(details, items);
-  const name = `Practical_File_${(details.name || 'student').replace(/[^\w]+/g, '_')}.pdf`;
+  const name = `Practical_File_Draft_${(details.name || 'student').replace(/[^\w]+/g, '_')}.pdf`;
   return downloadFile(doc.output('blob'), name, 'application/pdf');
 }

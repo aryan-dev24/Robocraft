@@ -9,28 +9,41 @@ import { runPython } from '@/lib/python/runner';
 import { runSketch, SimBoard } from '@/lib/arduino/runtime';
 import { FileText, Play, Plus, Check, Trash2, ChevronUp, ChevronDown, Download, Loader2, Bot, ClipboardCheck, Timer, PenLine, Wand2 } from 'lucide-react';
 import { FILE_IDEAS } from '@/lib/assessment/fileMaker';
+import {
+  DRAFT_DISCLOSURE, isErrorOutput, applyRunResult, identityGate,
+  needsOverwriteConfirm, shouldApplyGenerated, cleanProgramTitle,
+  numberPrograms, classNameFor, defaultClassName, isPracticeOnlyClass,
+} from '@/lib/assessment/outputGuard';
 
 const FILE_KEY = 'robocraft_practical_file';
 const loadFile = () => { try { return JSON.parse(localStorage.getItem(FILE_KEY)) || null; } catch { return null; } };
-const CLASS_NAME = { class_9: 'IX', class_10: 'X', class_11: 'XI' };
 const thisSession = () => { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String(y + 1).slice(2)}`; };
 
-/** Run a program and resolve with its text output. */
+/** Run a program; resolves { output, error } with errors kept out of output. */
 function execute(item) {
   return new Promise((resolve) => {
     if (item.kind === 'arduino') {
-      const b = new SimBoard(); const lines = [];
+      const b = new SimBoard(); const lines = []; let error = '';
       b.onSerial = (l) => lines.push(l);
-      const h = runSketch(item.code, b, { speed: 1e6, maxMs: 15000, onError: (e) => lines.push(`Error: ${e.message}`) });
-      h.done.then(() => resolve((lines.length ? lines.slice(0, 40).join('\n') : '(no Serial output — this sketch drives hardware; describe the observed output)') + (lines.length > 40 ? '\n...' : '')));
+      const h = runSketch(item.code, b, { speed: 1e6, maxMs: 15000, onError: (e) => { error = e.message; } });
+      h.done.then(() => resolve({
+        output: (lines.length ? lines.slice(0, 40).join('\n') : '(no Serial output — this sketch drives hardware; describe the observed output)') + (lines.length > 40 ? '\n...' : ''),
+        error,
+      }));
       return;
     }
-    let out = '';
+    let out = '', err = '';
     runPython(item.code, {
       input: item.input || '',
       onEvent: (ev) => {
-        if (ev.type === 'out' || ev.type === 'err') out += ev.text + '\n';
-        if (ev.type === 'done') resolve(out.trim() || '(no output)');
+        if (ev.type === 'out') out += ev.text + '\n';
+        else if (ev.type === 'err') err += ev.text + '\n';
+        else if (ev.type === 'done') {
+          const failed = !ev.ok || isErrorOutput(err) || isErrorOutput(out);
+          resolve(failed
+            ? { output: '', error: err.trim() || out.trim() || 'The program did not run. Check the code and try again.' }
+            : { output: out.trim() || '(no output)', error: '' });
+        }
       },
     });
   });
@@ -58,11 +71,19 @@ function VdtEditor({ rows, onChange }) {
   );
 }
 
-function ProgramEditor({ item, onSave, onCancel, saveLabel = 'Add to practical file' }) {
+function ProgramEditor({ item, onSave, onCancel, saveLabel = 'Add to practice draft' }) {
   const navigate = useNavigate();
   const [it, setIt] = useState(() => ({ ...item, vdt: item.vdt || makeVDT(item.code, item.kind) }));
   const [running, setRunning] = useState(false);
-  const run = async () => { setRunning(true); const output = await execute(it); setIt(x => ({ ...x, output })); setRunning(false); };
+  const [runError, setRunError] = useState('');
+  const run = async () => {
+    setRunning(true);
+    // A failed run records nothing: keep the previous output, show the error.
+    const applied = applyRunResult(it.output, await execute(it));
+    setIt(x => ({ ...x, output: applied.output }));
+    setRunError(applied.error);
+    setRunning(false);
+  };
   const custom = !!item.custom;
   return (
     <div className="space-y-3">
@@ -102,14 +123,21 @@ function ProgramEditor({ item, onSave, onCancel, saveLabel = 'Add to practical f
         <button onClick={run} disabled={running} className="flex-1 py-2 rounded-xl bg-green-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">{running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} Run & record output</button>
         {it.arena && <button onClick={() => navigate(`/arena?task=${it.arena}`)} className="px-3 py-2 rounded-xl glass-strong text-xs flex items-center gap-1"><Bot className="w-4 h-4" /> Test on robot</button>}
       </div>
-      {it.output && <pre className="rounded-lg bg-black/80 on-dark text-green-300 text-[11px] p-3 whitespace-pre-wrap max-h-48 overflow-auto">{it.output}</pre>}
+      {runError && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-[11px] p-3 whitespace-pre-wrap max-h-48 overflow-auto">
+          <p className="font-bold mb-1">That run failed, so no output was recorded{it.output ? ' — your previous output is kept below' : ''}. Fix the program and run it again.</p>
+          {runError}
+        </div>
+      )}
+      {it.output && !isErrorOutput(it.output) && <pre className="rounded-lg bg-black/80 on-dark text-green-300 text-[11px] p-3 whitespace-pre-wrap max-h-48 overflow-auto">{it.output}</pre>}
+      {it.output && isErrorOutput(it.output) && <p className="text-[11px] text-amber-500">The saved output for this program was an error message, so it will not be printed. Run the program to record real output.</p>}
       <div>
         <p className="text-[11px] font-bold mb-1">Variable Description Table</p>
         <VdtEditor rows={it.vdt} onChange={(vdt) => setIt({ ...it, vdt })} />
       </div>
       <div className="flex gap-2 pt-1">
         <button onClick={onCancel} className="px-4 py-2.5 rounded-xl glass text-xs">Cancel</button>
-        <button onClick={() => onSave({ ...it, date: it.date || new Date().toLocaleDateString('en-IN') })} disabled={!it.title?.trim() || !it.code?.trim()} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold disabled:opacity-40">{saveLabel}</button>
+        <button onClick={() => onSave({ ...it, title: cleanProgramTitle(it.title), output: isErrorOutput(it.output) ? '' : it.output, date: it.date || new Date().toLocaleDateString('en-IN') })} disabled={!it.title?.trim() || !it.code?.trim()} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold disabled:opacity-40">{saveLabel}</button>
       </div>
     </div>
   );
@@ -141,12 +169,12 @@ function Rehearsal({ pool }) {
     setPhase('plan'); startTimer(15 * 60, () => setPhase('exam'));
   };
   const toExam = () => { setPhase('exam'); startTimer(60 * 60, () => setPhase('viva')); };
-  const run = async () => setOut(await execute({ ...q, code }));
+  const run = async () => { const r = await execute({ ...q, code }); setOut(r.error ? `Error — fix the program and run again:\n${r.error}` : r.output); };
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const qs = q ? VIVA[q.kind] : [];
   const score = q ? {
     plan: Math.min(5, plan.split('\n').filter(l => l.trim().length > 5).length),
-    prog: code.trim().length > 40 ? (out && !/error/i.test(out) ? 8 : 4) : 0,
+    prog: code.trim().length > 40 ? (out && !isErrorOutput(out) && !out.startsWith('Error —') ? 8 : 4) : 0,
     viva: Object.values(viva).filter(Boolean).length,
   } : null;
   if (phase === 'idle') return (
@@ -198,48 +226,62 @@ function Rehearsal({ pool }) {
 }
 
 
-/** "Make my whole file": one request in, a complete practical file out. */
-function MakeWholeFile({ selectedClass, details, hasItems, onDone }) {
+/** Draft maker: one request in, a practice scaffold out — never a finished file. */
+function DraftMaker({ selectedClass, details, itemCount, onDone }) {
   const [text, setText] = useState('');
   const [step, setStep] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const abortRef = useRef(null);
   const go = async (mode) => {
     if (!text.trim() || busy) return;
+    if (needsOverwriteConfirm(mode, itemCount > 0)
+      && !window.confirm(`Start a new draft? This replaces the ${itemCount} program(s) already in your draft, and that cannot be undone. Choose "Add to my draft" to keep them.`)) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true); setResult(null); setStep('Starting…');
     try {
       const { makeWholeFile } = await import('@/lib/assessment/fileMaker');
-      const r = await makeWholeFile(text, selectedClass, details, setStep);
+      const r = await makeWholeFile(text, selectedClass, details, setStep, { signal: controller.signal });
       setResult(r);
-      if (r.items.length) onDone(r.items, mode);
-    } finally { setBusy(false); setStep(''); }
+      if (shouldApplyGenerated(r, controller.signal)) onDone(r.items, mode);
+    } finally { setBusy(false); setStep(''); abortRef.current = null; }
   };
+  const cancel = () => abortRef.current?.abort();
   return (
     <div className="glass-strong rounded-2xl p-4 border border-cyan-500/30">
-      <p className="text-sm font-bold flex items-center gap-1.5"><Wand2 className="w-4 h-4 text-cyan-500" /> Make my whole file</p>
-      <p className="text-[11px] text-muted-foreground mb-2">Say what you need. Every program is run before it goes in, so the output in your file is real and the code has no errors.</p>
+      <p className="text-sm font-bold flex items-center gap-1.5"><Wand2 className="w-4 h-4 text-cyan-500" /> Draft my practice file</p>
+      <p className="text-[11px] text-muted-foreground mb-2">Say what you need and get a practice scaffold: programs are run in the app to record sample output, but this is a draft to learn from — not a finished file to submit as-is.</p>
+      <p className="text-[11px] text-amber-500 mb-2">{DRAFT_DISCLOSURE}.</p>
       <textarea value={text} onChange={e => setText(e.target.value)} rows={2} maxLength={300}
-        placeholder='e.g. give me a 15 page file with if else programs'
+        placeholder='e.g. give me a 15 page draft with if else programs'
         className="w-full bg-background/60 border border-border rounded-xl px-3 py-2 text-sm resize-none" />
       <div className="flex flex-wrap gap-1.5 my-2">
         {FILE_IDEAS.map(t => <button key={t} onClick={() => setText(t)} className="text-[10px] px-2.5 py-1 rounded-full glass">{t}</button>)}
       </div>
-      {hasItems ? (
+      {itemCount > 0 ? (
         <div className="flex gap-2">
-          <button onClick={() => go('replace')} disabled={busy || !text.trim()} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold disabled:opacity-40">Make a new file</button>
-          <button onClick={() => go('append')} disabled={busy || !text.trim()} className="flex-1 py-2.5 rounded-xl glass text-xs font-semibold disabled:opacity-40">Add to my file</button>
+          <button onClick={() => go('replace')} disabled={busy || !text.trim()} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold disabled:opacity-40">Make a new draft</button>
+          <button onClick={() => go('append')} disabled={busy || !text.trim()} className="flex-1 py-2.5 rounded-xl glass text-xs font-semibold disabled:opacity-40">Add to my draft</button>
         </div>
       ) : (
         <button onClick={() => go('replace')} disabled={busy || !text.trim()} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-40">
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} Make my file
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} Make my draft
         </button>
       )}
-      {busy && <p className="text-[11px] text-cyan-500 mt-2 flex items-center gap-1.5"><Loader2 className="w-3 h-3 animate-spin" /> {step}</p>}
+      {busy && (
+        <div className="flex items-center gap-2 mt-2">
+          <p className="text-[11px] text-cyan-500 flex items-center gap-1.5 flex-1"><Loader2 className="w-3 h-3 animate-spin" /> {step}</p>
+          <button onClick={cancel} className="px-3 py-1.5 rounded-lg glass text-[11px] font-semibold text-red-400">Cancel</button>
+        </div>
+      )}
       {result && !busy && (
         <p className="text-[11px] mt-2 text-muted-foreground">
-          {result.items.length
-            ? <>Done: <b>{result.items.length} programs</b>, <b>{result.pages} pages</b>{result.target ? ` (you asked for ${result.target})` : ''}. {result.items.every(i => i.verified) ? 'Every program ran without errors.' : 'Python could not start to record outputs; run each program once from the file to record it.'} {result.note}</>
-            : (result.note || 'Could not make the file. Check your internet and try again.')}
+          {result.cancelled
+            ? 'Cancelled — nothing was added to your draft.'
+            : result.items.length
+              ? <>Draft ready: <b>{result.items.length} programs</b>, <b>{result.pages} pages</b>{result.target ? ` (you asked for ${result.target})` : ''}. {result.items.every(i => i.verified) ? 'Sample output was recorded in the app — now write, run and verify each program yourself.' : 'Python could not start to record sample outputs; run each program once from the draft to record it.'} {result.note}</>
+              : (result.note || 'Could not make the draft. Check your internet and try again.')}
         </p>
       )}
     </div>
@@ -253,11 +295,21 @@ export default function Assessment() {
   const [tab, setTab] = useState('bank');
   const [editing, setEditing] = useState(null); // { item, index? }
   const [file, setFile] = useState(() => loadFile() || {
-    details: { name: user?.full_name || '', school: '', subject: 'Robotics and Artificial Intelligence', className: CLASS_NAME[selectedClass] || '', section: '', roll: '', uid: '', teacher: '', session: thisSession() },
+    details: { name: user?.full_name || '', school: '', subject: 'Robotics and Artificial Intelligence', className: classNameFor(selectedClass), section: '', roll: '', uid: '', teacher: '', session: thisSession() },
     items: [],
   });
   const [busy, setBusy] = useState(false);
+  const [downloadNote, setDownloadNote] = useState('');
   useEffect(() => { try { localStorage.setItem(FILE_KEY, JSON.stringify(file)); } catch { /* ignore */ } }, [file]);
+  // selectedClass can load after first render: fill a still-blank class from it
+  // exactly once. A saved/user-entered class is never overwritten, and clearing
+  // the field afterwards is not undone.
+  const classDefaulted = useRef(!!file.details?.className?.trim());
+  useEffect(() => {
+    if (classDefaulted.current || !selectedClass) return;
+    classDefaulted.current = true;
+    setFile(f => ({ ...f, details: { ...f.details, className: defaultClassName(selectedClass, f.details.className) } }));
+  }, [selectedClass]);
   const inFile = (id) => file.items.some(x => x.id === id);
   const saveItem = (it) => {
     setFile(f => {
@@ -269,17 +321,25 @@ export default function Assessment() {
   };
   const move = (i, d) => setFile(f => { const items = [...f.items]; const j = i + d; if (j < 0 || j >= items.length) return f; [items[i], items[j]] = [items[j], items[i]]; return { ...f, items }; });
   const download = async () => {
+    const gate = identityGate(file.details);
+    if (gate.needsConfirm
+      && !window.confirm(`Your ${gate.missing.join(', ')} ${gate.missing.length === 1 ? 'is' : 'are'} blank, so the draft PDF will have blank spaces there. Export with blanks anyway?`)) {
+      setDownloadNote(`Not exported — fill in your ${gate.missing.join(', ')}, or confirm to export with blanks.`);
+      return;
+    }
+    setDownloadNote('');
     setBusy(true);
     try { const { downloadPracticalPdf } = await import('@/lib/assessment/practicalPdf'); await downloadPracticalPdf(file.details, file.items); }
     finally { setBusy(false); }
   };
+  const missing = identityGate(file.details).missing;
   const D = file.details, setD = (k, v) => setFile(f => ({ ...f, details: { ...f.details, [k]: v } }));
 
   if (editing) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
         <button onClick={() => setEditing(null)} className="text-xs text-cyan-500 mb-3">← Back</button>
-        <ProgramEditor item={editing.item} onSave={saveItem} onCancel={() => setEditing(null)} saveLabel={editing.index != null ? 'Save changes' : 'Add to practical file'} />
+        <ProgramEditor item={editing.item} onSave={saveItem} onCancel={() => setEditing(null)} saveLabel={editing.index != null ? 'Save changes' : 'Add to practice draft'} />
       </div>
     );
   }
@@ -290,16 +350,19 @@ export default function Assessment() {
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-cyan-500" /> Internal Assessment</h1>
       </div>
-      <p className="text-xs text-muted-foreground mb-3">Assignments in the school practical-file format, an automatic Variable Description Table, a ready-to-print practical file, and a board-style practical rehearsal.</p>
+      <p className="text-xs text-muted-foreground mb-3">Practice assignments in the school practical-file format, an automatic Variable Description Table, a draft scaffold you write up and verify yourself, and a board-style practical rehearsal.</p>
+      {isPracticeOnlyClass(selectedClass) && (
+        <p className="text-[11px] text-amber-500 glass-strong rounded-xl p-3 mb-3">For Classes 6–8 this is a <b>practice draft</b> to learn the format — board practical files are for Classes 9–11. {DRAFT_DISCLOSURE}.</p>
+      )}
       <div className="flex gap-1 mb-3 text-xs">
-        {[['bank', 'Assignment bank'], ['file', `Practical file (${file.items.length})`], ['rehearse', 'Practical rehearsal']].map(([id, l]) => (
+        {[['bank', 'Assignment bank'], ['file', `Practice draft (${file.items.length})`], ['rehearse', 'Practical rehearsal']].map(([id, l]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2 rounded-lg ${tab === id ? 'bg-cyan-500 text-white font-semibold' : 'glass-strong'}`}>{l}</button>
         ))}
       </div>
 
       {(tab === 'bank' || tab === 'file') && (
         <div className="mb-3">
-          <MakeWholeFile selectedClass={selectedClass} details={file.details} hasItems={file.items.length > 0}
+          <DraftMaker selectedClass={selectedClass} details={file.details} itemCount={file.items.length}
             onDone={(items, mode) => { setFile(f => ({ ...f, items: mode === 'append' ? [...f.items, ...items] : items })); setTab('file'); }} />
         </div>
       )}
@@ -331,12 +394,12 @@ export default function Assessment() {
             ))}
           </div>
           {file.items.length === 0 && <p className="text-xs text-muted-foreground text-center py-6">No programs yet — add them from the Assignment bank.</p>}
-          {file.items.map((it, i) => (
+          {numberPrograms(file.items).map((it, i) => (
             <div key={it.id + i} className="glass-strong rounded-xl p-2.5 flex items-center gap-2">
-              <span className="text-xs font-bold w-5 text-center">{i + 1}</span>
-              <button onClick={() => setEditing({ item: it, index: i })} className="flex-1 text-left min-w-0">
+              <span className="text-xs font-bold w-5 text-center">{it.programNo}</span>
+              <button onClick={() => setEditing({ item: file.items[i], index: i })} className="flex-1 text-left min-w-0">
                 <p className="text-xs font-semibold truncate">{it.title}</p>
-                <p className="text-[10px] text-muted-foreground">{KIND_LABEL[it.kind]} · {it.output ? 'output recorded' : 'no output yet'} · {it.vdt?.length || 0} variables</p>
+                <p className="text-[10px] text-muted-foreground">{KIND_LABEL[it.kind]} · {it.output && !isErrorOutput(it.output) ? 'sample output recorded' : 'no output yet — run it yourself'} · {it.vdt?.length || 0} variables</p>
               </button>
               <button onClick={() => move(i, -1)}><ChevronUp className="w-4 h-4" /></button>
               <button onClick={() => move(i, 1)}><ChevronDown className="w-4 h-4" /></button>
@@ -345,9 +408,12 @@ export default function Assessment() {
           ))}
           <button onClick={() => setTab('bank')} className="w-full py-2 rounded-xl glass text-xs flex items-center justify-center gap-1"><Plus className="w-4 h-4" /> Add program</button>
           <button onClick={download} disabled={!file.items.length || busy} className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-40">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download practical file (PDF)
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download practice draft (PDF)
           </button>
-          <p className="text-[10px] text-muted-foreground text-center flex items-center justify-center gap-1"><FileText className="w-3 h-3" /> Cover · certificate · acknowledgement · index · question, algorithm, program, VDT and output for each program.</p>
+          {missing.length > 0 && <p className="text-[11px] text-amber-500 text-center">Your {missing.join(', ')} {missing.length === 1 ? 'is' : 'are'} blank — fill {missing.length === 1 ? 'it' : 'them'} in above, or you will be asked to confirm exporting with blanks.</p>}
+          {downloadNote && <p className="text-[11px] text-red-400 text-center">{downloadNote}</p>}
+          <p className="text-[11px] text-amber-500 text-center">{DRAFT_DISCLOSURE}.</p>
+          <p className="text-[10px] text-muted-foreground text-center flex items-center justify-center gap-1"><FileText className="w-3 h-3" /> Draft cover · certificate · acknowledgement · index · question, algorithm, program, VDT and output for each program.</p>
         </div>
       )}
 

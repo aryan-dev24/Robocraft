@@ -1,6 +1,7 @@
-// Ready-made Python practical programs grouped by topic. Every one of them has
-// been run with its sample input, so a file built from this bank never has an
-// error in it. Used when the AI is unavailable or to top a file up.
+// Ready-made Python practice programs grouped by topic, each with a sample
+// input. They are a starting scaffold for a student's own practical file —
+// the student still writes, runs and verifies every program themselves.
+// Used when the AI is unavailable or to top a draft up.
 const P = (topic, title, question, algorithm, code, input = '') => ({ topic, kind: 'python', title, question, algorithm, code, input });
 
 export const TOPIC_WORDS = {
