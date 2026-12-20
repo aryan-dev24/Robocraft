@@ -115,7 +115,7 @@ export default function RevisionMode() {
           <div className="w-10 h-10 rounded-xl bg-cyan-500/15 flex items-center justify-center"><Layers className="w-5 h-5 text-cyan-400" /></div>
           <div className="flex-1">
             <p className="text-sm font-bold">Daily spaced review {dueCount > 0 && <span className="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-cyan-500 text-white">{dueCount} due</span>}</p>
-            <p className="text-[11px] text-muted-foreground">5 minutes a day. Questions you get wrong come back sooner — the proven way to remember for the board exam.</p>
+            <p className="text-[11px] text-muted-foreground">5 minutes a day. Questions you get wrong come back sooner — the proven way to remember for the exam.</p>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>

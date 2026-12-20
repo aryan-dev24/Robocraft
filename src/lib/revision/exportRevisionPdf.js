@@ -298,7 +298,7 @@ export async function exportLessonRevisionPdf(classId, lesson) {
     mcqs.forEach((q, i) => pdf.bullet(`Q${i + 1}. ${String.fromCharCode(65 + q.answer)} — ${q.explanation || ''}`));
   }
 
-  // 11. Board-style written questions with model answers
+  // 11. Written exam questions with model answers
   if (book?.exam && (book.exam.short?.length || book.exam.long?.length)) {
     pdf.heading('11. Exam Questions with Model Answers', 13, [0, 90, 140]);
     (book.exam.short || []).forEach((q, i) => {

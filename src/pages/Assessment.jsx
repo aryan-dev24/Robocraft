@@ -115,7 +115,7 @@ function ProgramEditor({ item, onSave, onCancel, saveLabel = 'Add to practical f
   );
 }
 
-// Board-style practical rehearsal: planning session → examination session → viva
+// Practical rehearsal: planning session → examination session → viva
 const VIVA = {
   python: ['What is the difference between a list and a tuple?', 'Why did you choose this loop?', 'What is the time complexity of your solution?', 'How would your program behave with invalid input?', 'What does the variable with the largest scope store?', 'Can this be written using a function? Why would that help?'],
   arduino: ['Why is setup() run only once?', 'What would happen if you removed the delay()?', 'Why do motor driver inputs need two pins per motor?', 'What does pulseIn() return and in what unit?', 'How does PWM control speed?', 'How would you make this robot safer?'],
@@ -152,7 +152,7 @@ function Rehearsal({ pool }) {
   if (phase === 'idle') return (
     <div className="glass-strong rounded-2xl p-4">
       <p className="text-sm font-semibold mb-1">Practical exam rehearsal</p>
-      <p className="text-xs text-muted-foreground mb-3">Like the board practical: a 15-minute <b>planning session</b> (write the algorithm on paper/here — no computer), then the <b>examination session</b> (type, run and record output), then a short <b>viva</b>. You get a random question you haven't prepared.</p>
+      <p className="text-xs text-muted-foreground mb-3">Like a school practical exam: a 15-minute <b>planning session</b> (write the algorithm on paper/here — no computer), then the <b>examination session</b> (type, run and record output), then a short <b>viva</b>. You get a random question you haven't prepared.</p>
       <button onClick={begin} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold flex items-center justify-center gap-1.5"><Timer className="w-4 h-4" /> Start rehearsal</button>
     </div>
   );

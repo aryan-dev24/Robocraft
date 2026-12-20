@@ -142,7 +142,7 @@ function PaperView({ paper, onSave }) {
           <p className="text-sm text-muted-foreground">{Math.round((score.total / score.max) * 100)}% · Section A {score.mcq + score.short}/{score.aMax} · Section B {score.bestB}/{score.bMax}</p>
           <p className="text-xs text-muted-foreground mt-2">Saved to Past papers. {xp > 0 ? `+${xp} XP for your first save of this paper.` : 'No XP: this paper number was saved before.'} Section B counts your best {p.B.attempt} questions.</p>
           <ShareScoreButton className="mt-3 w-full" card={() => ({
-            title: p.title, subtitle: `${p.board} pattern · practice paper`,
+            title: p.title, subtitle: `RoboCraft practice paper · ${p.board}`,
             value: `${score.total}/${score.max}`, outOf: `${Math.round((score.total / score.max) * 100)}%`,
             percent: Math.round((score.total / score.max) * 100),
             stats: [['Section A', `${score.mcq + score.short}/${score.aMax}`], ['Section B', `${score.bestB}/${score.bMax}`], ['Time', fmt(p.minutes * 60 - st.secs)]],
@@ -322,7 +322,8 @@ function ExamPracticeInner() {
                 <div key={u.name} className="flex text-[11px] text-muted-foreground"><span className="flex-1">{u.name}</span><span className="font-semibold">{u.marks} marks</span></div>
               ))}
             </div>
-            <p className="text-[10px] text-muted-foreground mt-3">Unit marks follow the syllabus. The section layout is a RoboCraft practice format — check the official specimen paper below for the exact pattern.</p>
+            <p className="text-[10px] text-muted-foreground mt-3">Unit mark weights are RoboCraft's estimate, not an official CISCE breakdown. The section layout is a RoboCraft practice format. Check the official CISCE specimen paper below for the exact pattern.</p>
+            <p className="text-[10px] font-semibold text-amber-500 mt-2">RoboCraft is not affiliated with or endorsed by CISCE.</p>
           </div>
 
           <OfficialPapers classId={selectedClass} />
@@ -429,7 +430,7 @@ function OfficialPapers({ classId }) {
   );
 }
 
-// Board-style exam papers exist for Classes 9-11 only.
+// RoboCraft practice papers exist for Classes 9 to 11 only.
 export default function ExamPractice() {
   const { selectedClass } = useApp();
   if (!PATTERNS[selectedClass]) {

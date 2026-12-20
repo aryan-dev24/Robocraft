@@ -41,7 +41,7 @@ export default function Problems() {
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Sigma className="w-5 h-5 text-cyan-500" /> Numerical Practice</h1>
       </div>
-      <p className="text-xs text-muted-foreground mb-4">Board-style numericals with step-by-step solutions. {totalTries > 0 && <span>Overall: <b>{totalRight}/{totalTries}</b> correct.</span>}</p>
+      <p className="text-xs text-muted-foreground mb-4">Exam-style numericals with step-by-step solutions. {totalTries > 0 && <span>Overall: <b>{totalRight}/{totalTries}</b> correct.</span>}</p>
 
       <button onClick={() => setActive('mixed')} className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold flex items-center justify-center gap-2 mb-5">
         <Shuffle className="w-4 h-4" /> Mixed practice ({topics.length} topics)

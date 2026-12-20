@@ -1,10 +1,10 @@
-// Builds board-style practice papers from the lesson exam questions.
-// Patterns follow common board written-paper totals: Classes IX/X — 100 marks, 2 hours;
-// Class XI Robotics theory — 70 marks, 3 hours. Section layout is a RoboCraft practice format.
+// Builds practice papers from the lesson exam questions. These are RoboCraft practice papers, not official CISCE papers.
+// Class IX/X totals (100 marks, two hours) match the ICSE 2025 Robotics and AI specimen paper on cisce.org.
+// The Class XI totals (70 marks, three hours) are RoboCraft's estimate. The section layout is a RoboCraft practice format.
 import { getAllLessons, getHandQuiz } from '@/lib/curriculum';
 import { TEXTBOOK } from '@/lib/curriculum/textbook';
 
-// Syllabus units (with board marks) → lesson ids.
+// Units with mark weights (RoboCraft's estimate, not an official CISCE breakdown) → lesson ids.
 export const UNITS = {
   class_9: [
     { name: 'Introduction to Robotics', marks: 10, ids: ['c9_r_1', 'c9_r_2', 'c9_r_3', 'c9_r_4', 'c9_r_5', 'c9_r_6'] },
@@ -35,11 +35,11 @@ export const UNITS = {
 };
 
 export const PATTERNS = {
-  class_9: { board: 'Board', title: 'Robotics & Artificial Intelligence', total: 100, minutes: 120,
+  class_9: { board: 'ICSE / CISCE', title: 'Robotics & Artificial Intelligence', total: 100, minutes: 120,
     A: { mcq: 20, short: 10, shortMarks: 2 }, B: { attempt: 4, partMarks: 5, parts: 3 } },
-  class_10: { board: 'Board', title: 'Robotics & Artificial Intelligence', total: 100, minutes: 120,
+  class_10: { board: 'ICSE / CISCE', title: 'Robotics & Artificial Intelligence', total: 100, minutes: 120,
     A: { mcq: 20, short: 10, shortMarks: 2 }, B: { attempt: 4, partMarks: 5, parts: 3 } },
-  class_11: { board: 'Class XI', title: 'Robotics — Paper I (Theory)', total: 70, minutes: 180,
+  class_11: { board: 'ISC / CISCE', title: 'Robotics — Paper I (Theory)', total: 70, minutes: 180,
     A: { mcq: 10, short: 5, shortMarks: 2 }, B: { attempt: 5, partMarks: 5, parts: 2 } },
 };
 

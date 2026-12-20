@@ -283,7 +283,7 @@ function ContactCard({ onClose }) {
 }
 
 const FEATURES = [
-  ['📚', 'Robotics & AI lessons', 'Classes 9 to 11 in simple language, with board-style practice.'],
+  ['📚', 'Robotics & AI lessons', 'Classes 9 to 11 in simple language, with practice papers for the CISCE Robotics and AI courses.'],
   ['🐍', 'Learn Python', '32 lessons from beginner to advanced, Hindi videos, quizzes and projects.'],
   ['🛠️', '3D Design Studio', 'Build robots from realistic parts and test them in a 3D arena.'],
   ['⚡', 'Circuit lab', 'Wire up circuits and see them work, safely, on your phone.'],
@@ -400,6 +400,7 @@ export default function About() {
             <a href={`${BASE}privacy.html`}>Privacy</a> · <a href={`${BASE}terms.html`}>Terms</a> · <button onClick={() => setContact(true)}>Contact</button> · <a href={`${BASE}security.html`}>Security</a>
           </p>
           <p className="text-[11px] text-slate-500 mt-2">© {new Date().getFullYear()} Aryan · Made &amp; licensed by Aryan · All rights reserved</p>
+          <p className="text-[11px] text-slate-500 mt-2">RoboCraft is not affiliated with or endorsed by CISCE (the Council for the Indian School Certificate Examinations).</p>
         </Reveal>
       </section>
       <AnimatePresence>{contact && <ContactCard onClose={() => setContact(false)} />}</AnimatePresence>

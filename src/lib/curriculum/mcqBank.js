@@ -1,4 +1,4 @@
-// Hand-written board-style MCQs for lessons that only had auto-generated questions.
+// Hand-written MCQs for lessons that only had auto-generated questions.
 // Format: [question, [options], index of correct option, explanation]
 const B = {
   // ── Class 9 ──

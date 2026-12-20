@@ -1,4 +1,4 @@
-// Full textbook notes, diagrams and board-style exam questions for every lesson.
+// Full textbook notes, diagrams and exam questions for every lesson.
 import c9r from './c9_robotics';
 import c9p from './c9_python';
 import c9a from './c9_ai';
