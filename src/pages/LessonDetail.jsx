@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReportButton from '@/components/ReportButton';
 import { useApp } from '@/lib/AppContext';
+import { deckDone } from '@/lib/rewards';
 import { getLesson, getQuizForLesson, findLessonAnywhere } from '@/lib/curriculum';
 import { generateFlashCards, generateMatchGame, generateArrangeSteps, generateFillBlank, generateDidYouKnow } from '@/lib/curriculum/flashcardData';
 import { Bookmark, CheckCircle2, Trophy, Share2, BookOpen, Headphones, Gamepad2, Clock, Target, Sparkles, FileText, Download, Loader2 } from 'lucide-react';
@@ -82,6 +83,14 @@ export default function LessonDetail() {
 
     return { flashCards: fc, matchPairs: mp, arrangeSteps: as, fillBlankQuestions: fb, didYouKnow: dyk, concepts: conceptsList, theoryChunks: chunks };
   }, [lesson, quizQuestions]);
+
+  // Card Master and the flashcard mission count a deck once its last card is reached
+  // (not on every Next press). A one-card deck counts when it is shown.
+  useEffect(() => {
+    if (activeMode === 'interact' && lesson && deckDone(flashcardIdx, flashCards.length)) {
+      recordFlashcardReview(selectedClass, lesson.id);
+    }
+  }, [activeMode, flashcardIdx, flashCards.length, lesson, selectedClass]);
 
   if (!lesson) {
     // The link may point at a chapter from another class — a shared link, or a
@@ -294,7 +303,7 @@ export default function LessonDetail() {
                   isFlipped={isFlipped}
                   onFlip={() => setIsFlipped(!isFlipped)}
                   onPrev={() => { setFlashcardIdx(Math.max(0, flashcardIdx - 1)); setIsFlipped(false); }}
-                  onNext={() => { setFlashcardIdx(Math.min(flashCards.length - 1, flashcardIdx + 1)); setIsFlipped(false); recordFlashcardReview(selectedClass, lesson.id); }}
+                  onNext={() => { setFlashcardIdx(Math.min(flashCards.length - 1, flashcardIdx + 1)); setIsFlipped(false); }}
                   canPrev={flashcardIdx > 0}
                   canNext={flashcardIdx < flashCards.length - 1}
                   totalCards={flashCards.length}
