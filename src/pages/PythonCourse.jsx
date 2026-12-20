@@ -7,6 +7,7 @@ import {
 import { LEVELS, LESSONS, PROJECTS, PLAYLIST_URL, lessonsFor, projectsFor } from '@/lib/pycourse/course';
 import { TEXT, OUTPUTS } from '@/lib/pycourse/text';
 import { runPython } from '@/lib/python/runner';
+import { outputPasses, missingRequirement } from '@/lib/python/taskCheck';
 import PythonRunner from '@/components/learning/PythonRunner';
 import LessonVideo from '@/components/learning/LessonVideo';
 import CircuitBackground from '@/components/CircuitBackground';
@@ -234,16 +235,50 @@ function LearnTab() {
 }
 
 // ── shared pieces ──
-function CodeTask({ storageKey, prompt, starter, input = '', expect, solution, onPass, passed }) {
+function CodeTask({ storageKey, prompt, starter, input = '', expect, solution, tests, requires, onPass, passed }) {
   const [code, setCode] = useState(() => { try { return localStorage.getItem(storageKey) ?? starter; } catch { return starter; } });
   const [out, setOut] = useState('');
   const [state, setState] = useState(passed ? 'pass' : '');
+  const [failMsg, setFailMsg] = useState('');
   const [showSol, setShowSol] = useState(false);
   const stop = useRef(null);
   useEffect(() => { try { localStorage.setItem(storageKey, code); } catch { /* ignore */ } }, [code, storageKey]);
   useEffect(() => () => stop.current?.(), []);
   const run = () => {
-    setState('running'); setOut('');
+    setState('running'); setOut(''); setFailMsg('');
+    const missing = missingRequirement(code, requires);
+    if (missing) { setFailMsg(missing); setState('fail'); return; }
+    if (tests?.length) {
+      // Hidden checks: run the program once per test input and stop at the first failure.
+      let i = 0;
+      const next = () => {
+        if (i >= tests.length) { setState('pass'); onPass?.(); return; }
+        const t = tests[i];
+        const typed = t.input ?? input;
+        let text = '', err = '';
+        stop.current = runPython(code, {
+          input: typed,
+          onEvent: (ev) => {
+            if (ev.type === 'out') { text += `${ev.text}\n`; setOut(text); }
+            else if (ev.type === 'err') { err += `${ev.text}\n`; setOut(text + err); }
+            else if (ev.type === 'done') {
+              stop.current = null;
+              if (!ev.ok) { setState('error'); return; }
+              if (!outputPasses(text, t)) {
+                const shown = typed ? ` with the input ${String(typed).split('\n').join(' then ')}` : '';
+                const want = t.lines.map(l => (l === '*' ? 'your own text' : l)).join(', then ');
+                setFailMsg(`Check ${i + 1} of ${tests.length} failed${shown}. The output should show: ${want}.`);
+                setState('fail');
+                return;
+              }
+              i += 1; next();
+            }
+          },
+        });
+      };
+      next();
+      return;
+    }
     let text = '', err = '';
     stop.current = runPython(code, {
       input,
@@ -283,7 +318,7 @@ function CodeTask({ storageKey, prompt, starter, input = '', expect, solution, o
       </div>
       {out && <pre className="on-dark rounded-xl bg-black/85 text-green-300 text-[12px] p-3 whitespace-pre-wrap max-h-64 overflow-auto">{out}</pre>}
       {state === 'pass' && <p className="text-sm font-bold text-green-600 flex items-center gap-1.5"><Trophy className="w-4 h-4" /> Correct! Your program works.</p>}
-      {state === 'fail' && <p className="text-sm text-amber-600">It ran, but the output is not right yet. It should contain: {expect.map(e => <code key={e} className="mx-1 px-1 rounded bg-muted">{e}</code>)}</p>}
+      {state === 'fail' && <p className="text-sm text-amber-600">{failMsg || <>It ran, but the output is not right yet. It should contain: {expect.map(e => <code key={e} className="mx-1 px-1 rounded bg-muted">{e}</code>)}</>}</p>}
       {state === 'error' && <p className="text-sm text-red-500">Your program has an error. Read the red message above: it says which line and what went wrong.</p>}
       {showSol && <pre className="on-dark rounded-xl bg-[#0d1117] text-[#e6edf3] text-[12px] p-3 whitespace-pre-wrap">{solution}</pre>}
     </div>
@@ -606,7 +641,7 @@ function ProjectPage({ id }) {
         <ol className="list-decimal pl-5 text-sm space-y-1">{pr.steps.map(st => <li key={st}>{st}</li>)}</ol>
       </div>
       {pr.video && <div className="mb-4"><LessonVideo lesson={{ videoUrl: pr.video.url, videoTitle: `${pr.video.title} · CodeWithHarry` }} /></div>}
-      <CodeTask storageKey={`pycourse_proj_${id}`} prompt="Build it below. When the output is right, the project is complete." starter={pr.starter} input={pr.input} expect={pr.expect} solution={pr.solution}
+      <CodeTask storageKey={`pycourse_proj_${id}`} prompt="Build it below. When the output is right, the project is complete." starter={pr.starter} input={pr.input} expect={pr.expect} tests={pr.tests} requires={pr.requires} solution={pr.solution}
         passed={!!p.proj[id]} onPass={() => { if (!p.proj[id]) { set('proj', id, true); give(50, 25); } }} />
     </PyShell>
   );
