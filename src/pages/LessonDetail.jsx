@@ -97,7 +97,7 @@ export default function LessonDetail() {
     // bookmark kept from before the student switched. Offer the switch instead
     // of a dead end.
     const elsewhere = findLessonAnywhere(id);
-    const classNames = { class_9: 'Class 9', class_10: 'Class 10', class_11: 'Class 11' };
+    const classNames = { class_6: 'Class 6', class_7: 'Class 7', class_8: 'Class 8', class_9: 'Class 9', class_10: 'Class 10', class_11: 'Class 11' };
     return (
       <div className="max-w-3xl mx-auto px-4 py-8 text-center">
         {elsewhere ? (
@@ -259,7 +259,7 @@ export default function LessonDetail() {
               onRun={() => recordActivityComplete(selectedClass, lesson.id, 'python')}
             />
           )}
-          <ExamCorner exam={book?.exam} onPracticed={() => recordActivityComplete(selectedClass, lesson.id, 'exam')} />
+          <ExamCorner exam={book?.exam} onPracticed={() => recordActivityComplete(selectedClass, lesson.id, 'exam')} practiceFallback={{ quizCount: quizQuestions.length, onQuiz: () => navigate(`/quiz/${lesson.id}`) }} />
           <LessonLabLinks lessonId={lesson.id} />
           </>
         )}

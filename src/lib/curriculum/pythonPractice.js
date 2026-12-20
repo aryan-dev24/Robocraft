@@ -299,6 +299,56 @@ plt.show()
 `,
     note: 'First run downloads Matplotlib (a few MB).',
   },
+  // ── Class 8 · Python Basics ──
+  c8_p_1: {
+    task: 'Change the message, then add a second print() line with your name.',
+    code: `# From blocks to text: 'say Hello' becomes print('Hello')
+print('Hello, robot!')
+print('Python is case-sensitive: print works, Print does not')
+`,
+  },
+  c8_p_2: {
+    task: 'Change speed, then print speed * 2. Predict 2 + 3 * 4 before you run it.',
+    code: `speed = 50
+distance = 120
+
+print('Speed:', speed)
+print('Time = distance / speed =', distance / speed)
+print('2 + 3 * 4 =', 2 + 3 * 4)   # multiplication first
+print('2 ** 3 =', 2 ** 3)         # power
+`,
+  },
+  c8_p_3: {
+    task: 'Change distance to 10 and run again. Then make the loop count to 6.',
+    code: `distance = 35   # cm to the nearest object
+
+if distance < 20:
+    print('Object close')
+else:
+    print('Path clear')
+
+for i in range(4):
+    print('Step', i)
+
+battery = 30
+while battery > 0:
+    print('Battery:', battery)
+    battery -= 10
+`,
+  },
+  c8_p_4: {
+    task: 'Add a reading with readings.append(18), then print the list again.',
+    code: `readings = [12, 40, 25]
+print('All readings:', readings)
+print('First reading:', readings[0])   # positions start at 0
+
+def turn_left():
+    print('Turning left')
+
+turn_left()
+turn_left()
+`,
+  },
 };
 
 export const PLAYGROUND_STARTER = `# Welcome to the RoboCraft Python playground!

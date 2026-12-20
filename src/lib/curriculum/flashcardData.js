@@ -162,6 +162,26 @@ export function generateFlashCards(lesson) {
   return cards;
 }
 
+const normPairText = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Drop duplicate match pairs: same left term, same right answer, or a
+ * right side that merely repeats its left. Two identical answers make
+ * the game ambiguous (either tap could be "the" match), so a pair is
+ * kept only when both sides are new.
+ */
+export function dedupeMatchPairs(pairs) {
+  const seenLeft = new Set(), seenRight = new Set(), out = [];
+  for (const pair of pairs || []) {
+    const left = normPairText(pair?.left), right = normPairText(pair?.right);
+    if (!left || !right || left === right) continue;
+    if (seenLeft.has(left) || seenRight.has(right)) continue;
+    seenLeft.add(left); seenRight.add(right);
+    out.push(pair);
+  }
+  return out;
+}
+
 export function generateMatchGame(lesson, quizQuestions) {
   if (!lesson) return [];
   const pairs = [];
@@ -243,12 +263,14 @@ export function generateMatchGame(lesson, quizQuestions) {
       if (q.type === 'mcq' && pairs.length < 6 && Array.isArray(q.options)) {
         const correct = q.options[q.answer];
         if (!correct) return;
-        pairs.push({ left: firstSentences(q.q, 60), right: String(correct) });
+        const left = firstSentences(q.q, 60);
+        if (dedupeMatchPairs([...pairs, { left, right: String(correct) }]).length === pairs.length) return;
+        pairs.push({ left, right: String(correct) });
       }
     });
   }
 
-  return pairs.slice(0, 6);
+  return dedupeMatchPairs(pairs).slice(0, 6);
 }
 
 export function generateArrangeSteps(lesson) {
@@ -331,4 +353,4 @@ export function generateDidYouKnow(lesson) {
     'c9_a_7': 'ChatGPT uses a type of neural network called a Transformer!',
   };
   return facts[lesson.id] || `Did you know? ${lesson.title} is a fascinating topic that connects to many areas of robotics and technology!`;
-}
+}

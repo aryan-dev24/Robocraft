@@ -12,9 +12,9 @@ export default function PythonRunner(props) {
   return <PythonRunnerInner key={editorIdentity(props)} {...props} />;
 }
 
-function PythonRunnerInner({ initialCode = '', initialInput = '', task, note, title = 'Try it in Python', onRun, onCodeChange, storageKey }) {
+function PythonRunnerInner({ initialCode = '', initialInput = '', task, note, title = 'Try it in Python', onRun, onCodeChange, storageKey, forceInitial = false }) {
   const saved = () => { try { return storageKey ? localStorage.getItem(storageKey) : null; } catch { return null; } };
-  const [code, setCode] = useState(() => saved() ?? initialCode);
+  const [code, setCode] = useState(() => (forceInitial ? initialCode : saved() ?? initialCode));
   const [input, setInput] = useState(initialInput);
   const [showInput, setShowInput] = useState(!!initialInput || /input\(/.test(initialCode));
   const [output, setOutput] = useState([]);

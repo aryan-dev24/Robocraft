@@ -31,6 +31,12 @@ export default function LessonVideo({ lesson, onWatched }) {
         <Youtube className="w-4 h-4 text-red-500" />
         <span className="text-xs font-bold">Watch: {lesson.videoTitle || 'Lesson video'}</span>
       </div>
+      <p className="text-[10px] text-muted-foreground mb-2 px-1">
+        {lesson.videoChannel
+          ? <>Video by <span className="font-semibold">{lesson.videoChannel}</span> on YouTube. </>
+          : <>External video on YouTube — creator shown on the YouTube page. </>}
+        <a className="text-cyan-400 underline" href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">Open on YouTube</a>
+      </p>
       <div className="relative w-full overflow-hidden rounded-xl bg-black" style={{ aspectRatio: '16 / 9' }}>
         {playing && online ? (
           <iframe

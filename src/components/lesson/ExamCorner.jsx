@@ -45,7 +45,7 @@ function ExamQuestion({ q, n, marks, onAi, onSelf }) {
  * AI marks and self-marks are kept separately and shown separately; neither overrides the other.
  * onPracticed() is called once, when every question has an AI mark or a self-mark.
  */
-export default function ExamCorner({ exam, onPracticed }) {
+export default function ExamCorner({ exam, onPracticed, practiceFallback }) {
   const [ai, setAi] = useState({});     // key -> AI mark (null once the answer is changed)
   const [self, setSelf] = useState({}); // key -> self-mark
   const practicedRef = useRef(false);
@@ -58,7 +58,31 @@ export default function ExamCorner({ exam, onPracticed }) {
   useEffect(() => {
     if (complete && !practicedRef.current) { practicedRef.current = true; onPracticed?.(); }
   }, [complete, onPracticed]);
-  if (!exam || questions.length === 0) return null;
+  if (!exam || questions.length === 0) {
+    // No exam-style questions for this chapter (e.g. Classes 6–8): say so
+    // honestly and point at the practice that does exist, instead of
+    // silently showing nothing or inventing board questions.
+    if (!practiceFallback) return null;
+    return (
+      <div className="glass-strong rounded-2xl p-5 animate-slide-up">
+        <div className="flex items-center gap-2 mb-1">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-500/15">
+            <GraduationCap className="w-4 h-4 text-amber-500" />
+          </div>
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-500">Practice Corner</h3>
+            <p className="text-[10px] text-muted-foreground">No exam-style written questions for this chapter yet</p>
+          </div>
+        </div>
+        <p className="text-xs text-foreground/80 mt-2">Practise this chapter with its quiz and flashcards instead — they use questions from this lesson.</p>
+        {practiceFallback.quizCount > 0 && (
+          <button onClick={practiceFallback.onQuiz} className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold">
+            Take the chapter quiz ({practiceFallback.quizCount} questions)
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const tally = (marks) => {
     const done = questions.filter(x => marks[x.key] != null);

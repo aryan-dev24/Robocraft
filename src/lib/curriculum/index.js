@@ -45,7 +45,7 @@ function finalise(classId, data) {
         const v = LESSON_VIDEOS[l.id];
         const out = { ...l, title: TITLE_FIXES[l.id] || l.title, hasTextbook: !!TEXTBOOK[l.id] };
         out.readingTime = readingMinutes(out);
-        return v ? { ...out, videoUrl: `https://www.youtube.com/watch?v=${v.id}`, videoTitle: v.title } : out;
+        return v ? { ...out, videoUrl: `https://www.youtube.com/watch?v=${v.id}`, videoTitle: v.title, videoChannel: v.channel || null } : out;
       }),
     })),
   };

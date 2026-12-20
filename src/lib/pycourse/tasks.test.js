@@ -46,12 +46,22 @@ describe.skipIf(!hasPython)('Python tasks: the reference solution passes its hid
   }
 });
 
+describe('Python tasks: every task is checked by hidden tests, not substrings', () => {
+  it('every lesson task and project has tests', () => {
+    for (const l of LESSONS) expect(l.task?.tests?.length, l.id).toBeGreaterThan(0);
+    for (const p of PROJECTS) expect(p.tests?.length, p.id).toBeGreaterThan(0);
+  });
+});
+
 describe.skipIf(!hasPython)('Python tasks: hard-coded output does not pass', () => {
-  for (const { name, task } of TASKS.filter(t => t.task.tests.some(x => x.lines.some(l => l !== '*')) && t.task.tests.length > 1)) {
+  // Multi-input tasks catch hard-coding by changing the input; single-output
+  // tasks catch it via `requires` (the construct the lesson teaches).
+  for (const { name, task } of TASKS.filter(t => t.task.tests.some(x => x.lines.some(l => l !== '*')) && (t.task.tests.length > 1 || t.task.requires?.length))) {
     it(`${name}: printing the first test's answer for every input fails`, () => {
       const fixed = task.tests[0].lines.filter(l => l !== '*');
       if (fixed.length === 0) return;
       const hard = fixed.map(l => `print(${JSON.stringify(l)})`).join('\n');
+      if (missingRequirement(hard, task.requires)) return; // rejected before running
       const results = task.tests.map(t => {
         const r = runProgram(hard, t.input ?? task.input ?? '');
         return outputPasses(r.out, t);

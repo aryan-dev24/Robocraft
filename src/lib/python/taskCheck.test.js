@@ -66,3 +66,22 @@ describe('other checks', () => {
     expect(outputLines('  a \r\n\n b\n')).toEqual(['a', 'b']);
   });
 });
+
+describe('exact mode: the whole line must match, not a substring', () => {
+  const SUM = { mode: 'exact', lines: ['5050'] };
+  it('passes the exact output', () => {
+    expect(outputPasses('5050\n', SUM)).toBe(true);
+  });
+  it('fails a longer number containing the answer', () => {
+    expect(outputPasses('50500\n', SUM)).toBe(false);
+  });
+  it('fails extra words on the line and extra lines', () => {
+    expect(outputPasses('Sum is 5050\n', SUM)).toBe(false);
+    expect(outputPasses('5050\ndone\n', SUM)).toBe(false);
+  });
+  it('forbidden constructs are rejected (recursion without **)', () => {
+    const req = [{ forbid: '\\*\\*', msg: 'Do not use **.' }];
+    expect(missingRequirement('print(2 ** 10)', req)).toBe('Do not use **.');
+    expect(missingRequirement('def power(b, e):\n    return b * power(b, e - 1)', req)).toBe(null);
+  });
+});

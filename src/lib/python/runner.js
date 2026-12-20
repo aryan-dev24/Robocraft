@@ -4,6 +4,23 @@
 export const PYODIDE_VERSION = '0.27.7';
 const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const TIME_LIMIT_MS = 20000;
+const MAX_OUTPUT_CHARS = 200000;
+
+// Modules that need a desktop window cannot run in the in-app Python
+// (Pyodide has no tkinter). Say so plainly instead of a cryptic
+// ModuleNotFoundError / Tcl error from deep inside the worker.
+const WINDOW_MODULES = ['turtle', 'tkinter', 'pygame'];
+export function unsupportedImportMessage(code) {
+  for (const mod of WINDOW_MODULES) {
+    const re = new RegExp(`^\\s*(?:import\\s+${mod}\\b|from\\s+${mod}\\b)`, 'm');
+    if (re.test(String(code || ''))) {
+      return mod === 'turtle'
+        ? 'Turtle graphics needs a desktop window, so it cannot run in the in-app Python. Try the same shapes with print() patterns here, or run turtle code in Python on a computer.'
+        : `${mod} needs a desktop window, so it cannot run in the in-app Python. Try print()-based code here, or run it in Python on a computer.`;
+    }
+  }
+  return null;
+}
 
 const WORKER_SRC = `
 importScripts(${JSON.stringify(INDEX_URL + 'pyodide.js')});
@@ -80,6 +97,8 @@ let busy = false;
  * @returns {() => void} stop function
  */
 export function runPython(code, { input = '', onEvent }) {
+  const unsupported = unsupportedImportMessage(code);
+  if (unsupported) { onEvent({ type: 'err', text: unsupported }); onEvent({ type: 'done', ok: false }); return () => {}; }
   if (busy) { onEvent({ type: 'err', text: 'Another program is still running.' }); onEvent({ type: 'done', ok: false }); return () => {}; }
   busy = true;
   const w = getWorker();
@@ -92,8 +111,16 @@ export function runPython(code, { input = '', onEvent }) {
     onEvent({ type: 'err', text: why });
     onEvent({ type: 'done', ok: false });
   };
+  let outputChars = 0;
   w.onmessage = (e) => {
     const ev = e.data;
+    if (ev.type === 'out' || ev.type === 'err') {
+      outputChars += String(ev.text || '').length;
+      if (outputChars > MAX_OUTPUT_CHARS) {
+        kill('Stopped: your program printed too much output. Is there a loop that never ends (like while True)?');
+        return;
+      }
+    }
     if (ev.type === 'running') {
       timer = setTimeout(() => kill(`Stopped: your program ran for more than ${TIME_LIMIT_MS / 1000} seconds. Is there a loop that never ends (like while True)?`), TIME_LIMIT_MS);
       return;

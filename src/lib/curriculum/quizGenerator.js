@@ -93,27 +93,11 @@ export function generateQuizForLesson(lesson, allLessons = []) {
     const distractors = pickDistractors(correct, others, 3);
     if (distractors.length >= 3) {
       questions.push({
-        q: `Which of these is a real-world example of "${lesson.title}" covered in this lesson?`,
+        q: `Which of these is a real-world example of ${lesson.title}?`,
         type: 'mcq',
         options: [correct, ...distractors],
         answer: 0,
-        explanation: `${correct} — as covered in "${lesson.title}".`,
-      });
-    }
-  }
-
-  // ── 3. Key-concept MCQs from summary statements ──
-  if (defQs < 3 && lesson.summary) {
-    const summarySents = clean(lesson.summary).split(/(?<=[.!?])\s+/).filter(s => s.length > 25);
-    for (const sent of summarySents.slice(0, 2)) {
-      const distractors = pickDistractors(sent, [...answerPool, ...crossPool], 3);
-      if (distractors.length < 3) continue;
-      questions.push({
-        q: `According to this lesson, which statement is correct?`,
-        type: 'mcq',
-        options: [shorten(sent), ...distractors],
-        answer: 0,
-        explanation: `Key idea from "${lesson.title}": ${shorten(sent)}`,
+        explanation: `${correct} — an example of ${lesson.title}.`,
       });
     }
   }
@@ -122,11 +106,11 @@ export function generateQuizForLesson(lesson, allLessons = []) {
   const theoryText = clean(lesson.theory || '');
   const fillUsed = new Set();
   for (const concept of (lesson.keyConcepts || [])) {
-    if (questions.filter(q => q.type === 'fill').length >= 3) break;
+    if (questions.filter(q => q.type === 'fill').length >= 4) break;
     const term = clean(concept);
     if (!term || term.length < 4 || term.length > 24 || fillUsed.has(normKey(term))) continue;
     const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-    const sent = theoryText.split(/(?<=[.!?])\s+/).find(s => re.test(s) && s.length > 30 && s.length < 160);
+    const sent = theoryText.split(/(?<=[.!?])\s+/).find(s => re.test(s) && s.length > 25 && s.length < 200);
     if (!sent) continue;
     fillUsed.add(normKey(term));
     questions.push({
@@ -176,44 +160,43 @@ export function generateQuizForLesson(lesson, allLessons = []) {
     }
   }
 
-  // ── 7. Key-concept MCQs: which term belongs to this lesson ──
-  const otherSubjectConcepts = allLessons
-    .filter(l => l.subject !== lesson.subject)
-    .flatMap(l => l.keyConcepts || [])
-    .filter(c => !theoryText.toLowerCase().includes(String(c).toLowerCase()));
-  (lesson.keyConcepts || []).slice(0, 3).forEach((concept, k) => {
-    const term = clean(concept);
-    if (!term || term.length > 60) return;
-    const pool = rotate(otherSubjectConcepts, seed(lesson.id) + k * 7).map(clean).filter(t => t.length >= 3 && t.length <= 60);
-    const distractors = [];
-    for (const t of pool) { if (distractors.length >= 3) break; if (normKey(t) !== normKey(term) && !distractors.some(d => normKey(d) === normKey(t))) distractors.push(t); }
-    if (distractors.length < 3) return;
-    questions.push({
-      q: k === 0 ? `Which of these is a key idea in "${lesson.title}"?` : `"${lesson.title}" also covers which of these?`,
-      type: 'mcq', options: [term, ...distractors], answer: 0,
-      explanation: `${term} is one of the key ideas in "${lesson.title}".`,
-    });
-  });
+  // (No meta questions about the lesson's own packaging — key-concept
+  // lists or learning objectives — only questions about its content.)
 
-  // ── 8. Learning-objective true/false ──
-  const objectives = (lesson.objectives || []).map(clean).filter(o => o.length > 10 && o.length < 120);
-  objectives.slice(0, 2).forEach(o => {
-    questions.push({ q: `True or false: "${lesson.title}" teaches you to ${o.charAt(0).toLowerCase() + o.slice(1).replace(/\.$/, '')}.`, type: 'tf', answer: true,
-      explanation: `Yes — this is one of the lesson's learning goals.` });
-  });
-  const foreignObjective = rotate(allLessons.filter(l => l.subject !== lesson.subject).flatMap(l => l.objectives || []), seed(lesson.id))
-    .map(clean).find(o => o.length > 10 && o.length < 120);
-  if (foreignObjective) {
-    questions.push({ q: `True or false: "${lesson.title}" teaches you to ${foreignObjective.charAt(0).toLowerCase() + foreignObjective.slice(1).replace(/\.$/, '')}.`, type: 'tf', answer: false,
-      explanation: `No — that belongs to a different topic, not "${lesson.title}".` });
+
+  // ── 7b. Definition MCQs: what a key term means, from the lesson text ──
+  // Options are sentences from this same lesson about other terms, so only
+  // the sentence that actually defines the term is correct.
+  {
+    const sentences = theoryText.split(/(?<=[.!?])\s+|•/).map(x => clean(x).replace(/^[-–]\s*/, ''))
+      .filter(x => x.length > 25 && x.length < 170);
+    let defs = 0;
+    for (const concept of (lesson.keyConcepts || [])) {
+      if (defs >= 3) break;
+      const term = clean(concept);
+      if (!term || term.length < 3 || term.length > 40) continue;
+      const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+      const answer = sentences.find(x => re.test(x));
+      if (!answer) continue;
+      const distractors = pickDistractors(shorten(answer), sentences.filter(x => !re.test(x)).map(x => shorten(x)), 3);
+      if (distractors.length < 3) continue;
+      questions.push({
+        q: `Which statement describes "${term}"?`,
+        type: 'mcq',
+        options: [shorten(answer), ...distractors],
+        answer: 0,
+        explanation: shorten(answer),
+      });
+      defs++;
+    }
   }
 
-  // ── 9. Summary statements (always, not only when few definitions) ──
+  // ── 7. Summary statements ──
   if (lesson.summary) {
     clean(lesson.summary).split(/(?<=[.!?])\s+/).filter(x => x.length > 25).slice(0, 2).forEach(sent => {
       const distractors = pickDistractors(sent, rotate([...crossPool, ...answerPool], seed(sent)), 3);
       if (distractors.length < 3) return;
-      questions.push({ q: `According to "${lesson.title}", which statement is correct?`, type: 'mcq',
+      questions.push({ q: `Which statement about ${lesson.title} is correct?`, type: 'mcq',
         options: [shorten(sent), ...distractors], answer: 0, explanation: shorten(sent) });
     });
   }

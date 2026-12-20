@@ -14,11 +14,14 @@
 //
 // mode 'end' compares the last lines of the output, because the runner echoes
 // each input() prompt as a line ("Number: 17") above the program's own output.
-// mode 'exact' compares the whole output, for programs with no input.
+// mode 'exact' compares the whole output, for programs with no input, and
+// each literal must equal its whole line (so printing 50500 does not pass
+// a check for 5050, and extra words on the line fail).
 //
 // A task may also list `requires`: [{ re, msg }] where `re` is a regex source the
-// student's code must match. This makes the construct the lesson teaches part of
-// the check, so a program that skips it cannot pass.
+// student's code must match, or [{ forbid, msg }] for a construct the prompt
+// bans (e.g. ** in the recursion task). This makes the construct the lesson
+// teaches part of the check, so a program that skips it cannot pass.
 
 export function outputLines(text) {
   return String(text ?? '')
@@ -28,9 +31,9 @@ export function outputLines(text) {
     .filter(Boolean);
 }
 
-function lineMatches(line, want, literals) {
+function lineMatches(line, want, literals, exact = false) {
   if (want === '*') return !literals.some(lit => line.includes(lit));
-  return line.includes(want);
+  return exact ? line === want : line.includes(want);
 }
 
 /** True when one run's output passes one test. */
@@ -38,16 +41,19 @@ export function outputPasses(text, test) {
   const want = test.lines || [];
   const got = outputLines(text);
   const literals = want.filter(w => w !== '*');
-  const window = (test.mode || 'end') === 'exact' ? got : got.slice(-want.length);
+  const exact = (test.mode || 'end') === 'exact';
+  const window = exact ? got : got.slice(-want.length);
   const linesOk = want.length === 0
     ? got.length > 0
-    : window.length === want.length && want.every((w, i) => lineMatches(window[i], w, literals));
+    : window.length === want.length && want.every((w, i) => lineMatches(window[i], w, literals, exact));
   const notOk = !(test.not || []).some(s => String(text ?? '').includes(s));
   return linesOk && notOk;
 }
 
 /** The message for the first required construct the code is missing, or null. */
 export function missingRequirement(code, requires = []) {
-  const bad = requires.find(r => !new RegExp(r.re).test(code));
+  const bad = requires.find(r => (r.forbid
+    ? new RegExp(r.forbid).test(code)
+    : !new RegExp(r.re).test(code)));
   return bad ? bad.msg : null;
 }

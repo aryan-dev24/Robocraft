@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Binary, Gauge, Radar, GitBranch, RotateCw} from 'lucide-react';
+import { Binary, Gauge, Radar, GitBranch, RotateCw, BatteryCharging, Network } from 'lucide-react';
+import { selectLessonWidget, isJuniorLesson } from '@/lib/lesson/widgetSelect';
 
 // ── Boolean Logic Lab ──────────────────────────────────────────
 function BooleanLogicLab() {
@@ -164,20 +165,74 @@ function ControlLoopLab() {
   );
 }
 
-const WIDGETS = [
-  { match: ['boolean', 'logic', 'gate'], Comp: BooleanLogicLab, title: 'Boolean Logic Lab', icon: Binary, desc: 'Toggle inputs A and B to see logic outputs update live.' },
-  { match: ['motor', 'pwm', 'servo', 'stepper', 'bldc', 'gear', 'actuator'], Comp: MotorLab, title: 'Motor Behaviour', icon: Gauge, desc: 'Change PWM and direction to observe speed-torque behaviour.' },
-  { match: ['sensor', 'ultrasonic', 'ir ', 'adc', 'analog', 'distance'], Comp: SensorLab, title: 'Sensor Simulation', icon: Radar, desc: 'Change a physical input and see raw vs calibrated readings.' },
-  { match: ['control', 'pid', 'closed-loop', 'feedback', 'loop'], Comp: ControlLoopLab, title: 'Control Loop', icon: GitBranch, desc: 'Set a target and gain, then run the feedback loop.' },
-];
+// ── Battery Lab ────────────────────────────────────────────────
+function BatteryLab() {
+  const [capacity, setCapacity] = useState(2000); // mAh
+  const [load, setLoad] = useState(500);          // mA
+  const hours = load > 0 ? capacity / load : 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2 text-xs">
+        <span className="text-muted-foreground">Battery capacity</span>
+        <span className="font-mono text-cyan-400">{capacity} mAh</span>
+      </div>
+      <input type="range" min={500} max={10000} step={250} value={capacity} onChange={e => setCapacity(+e.target.value)} className="w-full accent-cyan-400 mb-4" />
+      <div className="flex items-center justify-between mb-2 text-xs">
+        <span className="text-muted-foreground">Current the robot draws</span>
+        <span className="font-mono text-cyan-400">{load} mA</span>
+      </div>
+      <input type="range" min={100} max={3000} step={50} value={load} onChange={e => setLoad(+e.target.value)} className="w-full accent-cyan-400 mb-4" />
+      <div className="glass rounded-xl p-3 text-center">
+        <p className="text-[10px] text-muted-foreground">Estimated run time = capacity ÷ current</p>
+        <p className="text-xl font-mono text-green-400">{capacity} ÷ {load} ≈ {hours.toFixed(1)} hours</p>
+      </div>
+      <p className="text-[10px] text-muted-foreground mt-3 text-center">An estimate only: real run time is shorter because motors draw extra current when starting or stalled.</p>
+    </div>
+  );
+}
+
+// ── Key-ideas map (Classes 6–8 visual) ─────────────────────────
+// Built only from the lesson's own key concepts — no invented diagram.
+// Shown when a junior lesson has no simulator of its own, so every
+// Class 6–8 lesson still opens with a visual of how its ideas connect.
+function ConceptMap({ lesson }) {
+  const concepts = (lesson.keyConcepts || []).filter(Boolean).slice(0, 6);
+  if (concepts.length === 0) return null;
+  return (
+    <div className="glass-strong rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-1">
+        <div className="w-9 h-9 rounded-xl bg-purple-500/15 flex items-center justify-center"><Network className="w-5 h-5 text-purple-400" /></div>
+        <div>
+          <h3 className="text-sm font-bold text-purple-400">Visualize It</h3>
+          <p className="text-[10px] text-muted-foreground">Key ideas in this lesson, in order</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 mt-3">
+        {concepts.map((c, i) => (
+          <React.Fragment key={c + i}>
+            {i > 0 && <span className="text-cyan-400 text-xs" aria-hidden="true">→</span>}
+            <span className="glass rounded-xl px-2.5 py-1.5 text-xs font-medium">{c}</span>
+          </React.Fragment>
+        ))}
+      </div>
+      <p className="text-[10px] text-muted-foreground mt-3">Follow the arrows as you read: each idea builds on the one before it.</p>
+    </div>
+  );
+}
+
+const WIDGETS = {
+  boolean: { Comp: BooleanLogicLab, title: 'Boolean Logic Lab', icon: Binary, desc: 'Toggle inputs A and B to see logic outputs update live.' },
+  pwm: { Comp: MotorLab, title: 'PWM Motor Lab', icon: Gauge, desc: 'Change PWM and direction to observe speed-torque behaviour.' },
+  sensor: { Comp: SensorLab, title: 'Sensor Simulation', icon: Radar, desc: 'Change a physical input and see raw vs calibrated readings.' },
+  pid: { Comp: ControlLoopLab, title: 'PID Control Loop', icon: GitBranch, desc: 'Set a target and gain, then run the feedback loop.' },
+  battery: { Comp: BatteryLab, title: 'Battery Run-Time Lab', icon: BatteryCharging, desc: 'Change battery capacity and current draw to estimate run time.' },
+};
 
 export default function LessonInteractives({ lesson }) {
-  // Match ONLY against the lesson's title and key concepts — not the full
-  // theory text, which mentions many loosely related words and caused
-  // unrelated simulators (e.g. a motor lab on an intro lesson) to appear.
-  const blob = `${lesson.title} ${(lesson.keyConcepts || []).join(' ')}`.toLowerCase();
-  const widget = WIDGETS.find(w => w.match.some(k => blob.includes(k)));
-  if (!widget) return null;
+  // Strict title-topic selection (see lib/lesson/widgetSelect): a simulator
+  // appears only on lessons about that simulator's topic.
+  const widget = WIDGETS[selectLessonWidget(lesson)];
+  if (!widget) return isJuniorLesson(lesson) ? <ConceptMap lesson={lesson} /> : null;
   const { Comp, title, icon: Icon, desc } = widget;
   return (
     <div className="glass-strong rounded-2xl p-5">
@@ -192,4 +247,4 @@ export default function LessonInteractives({ lesson }) {
       <Comp />
     </div>
   );
-}
+}

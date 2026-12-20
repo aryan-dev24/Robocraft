@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Check, X, Zap, RotateCcw, Link2 } from 'lucide-react';
+import { dedupeMatchPairs } from '@/lib/curriculum/flashcardData';
 
-export default function MatchGame({ pairs, onComplete, xpReward = 30 }) {
+export default function MatchGame({ pairs: rawPairs, onComplete, xpReward = 30 }) {
+  const pairs = useMemo(() => dedupeMatchPairs(rawPairs), [rawPairs]);
   const [leftItems, setLeftItems] = useState([]);
   const [rightItems, setRightItems] = useState([]);
   const [matches, setMatches] = useState({});
@@ -220,4 +222,4 @@ export default function MatchGame({ pairs, onComplete, xpReward = 30 }) {
       </div>
     </div>
   );
-}
+}
