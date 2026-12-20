@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, X, Zap, RotateCcw } from 'lucide-react';
+import { fillCheck } from '@/lib/quiz/answerMatch';
 
 export default function FillBlank({ questions, onComplete, xpReward = 30 }) {
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -12,7 +13,7 @@ export default function FillBlank({ questions, onComplete, xpReward = 30 }) {
   const question = questions[currentIdx];
 
   const submit = () => {
-    const correct = answer.toLowerCase().trim() === question.answer.toLowerCase();
+    const correct = fillCheck(answer, question.answer).correct;
     setIsCorrect(correct);
     setSubmitted(true);
     if (correct) setCorrectCount(correctCount + 1);

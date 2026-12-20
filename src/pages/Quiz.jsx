@@ -7,31 +7,7 @@ import { XP_REWARDS } from '@/lib/gamification';
 import { ArrowLeft, Check, X, Trophy, RotateCcw, ChevronRight, Target, Coins, Zap } from 'lucide-react';
 import Confetti from '@/components/learning/Confetti';
 import { isPro } from '@/lib/uiMode';
-
-// Typo-tolerant fill-in-the-blank matching: exact after normalization, or a
-// Levenshtein distance within a small length-based tolerance.
-const normalize = (s) => (s || '').toString().toLowerCase().trim().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
-function levenshtein(a, b) {
-  if (a === b) return 0;
-  const m = a.length, n = b.length;
-  if (!m || !n) return Math.max(m, n);
-  let prev = Array.from({ length: n + 1 }, (_, j) => j);
-  for (let i = 1; i <= m; i++) {
-    const cur = [i];
-    for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    prev = cur;
-  }
-  return prev[n];
-}
-function fillMatches(given, expected) {
-  const g = normalize(given), e = normalize(expected);
-  if (!g) return false;
-  if (g === e) return true;
-  const tol = e.length <= 5 ? 1 : e.length <= 10 ? 2 : 3;
-  return levenshtein(g, e) <= tol;
-}
+import { fillCheck } from '@/lib/quiz/answerMatch';
 
 const correctTextFor = (q) =>
   q.type === 'fill' ? q.answer : (q.options ? q.options[q.answer] : '—');
@@ -112,7 +88,7 @@ function QuizRun() {
   const handleSubmit = () => {
     if (!isAnswered()) return;
     const correct = currentQuestion.type === 'fill'
-      ? fillMatches(selectedAnswer, currentQuestion.answer)
+      ? fillCheck(selectedAnswer, currentQuestion.answer).correct
       : selectedAnswer === currentQuestion.answer;
     setShowResult(true);
     setAnswers([...answers, { questionIdx: currentIdx, selected: selectedAnswer, correct }]);
@@ -321,7 +297,7 @@ function QuizRun() {
             placeholder="Type your answer..."
             className={`w-full glass-strong rounded-xl p-4 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500/50 transition-all ${
               showResult
-                ? (fillMatches(selectedAnswer, currentQuestion.answer) ? 'border-green-500/50' : 'border-red-500/50')
+                ? (fillCheck(selectedAnswer, currentQuestion.answer).correct ? 'border-green-500/50' : 'border-red-500/50')
                 : ''
             }`}
           />
@@ -361,7 +337,9 @@ function QuizRun() {
           <p className="text-sm font-bold mb-1 flex items-center gap-1.5">
             {answers[answers.length - 1]?.correct
               ? <><Check className="w-4 h-4 text-green-400" /> Correct!</>
-              : <><X className="w-4 h-4 text-red-400" /> Not quite — the answer is <span className="text-green-400">{correctTextFor(currentQuestion)}</span></>}
+              : currentQuestion.type === 'fill' && fillCheck(selectedAnswer, currentQuestion.answer).almost
+                ? <><X className="w-4 h-4 text-amber-400" /> Almost — you typed part of the full answer: <span className="text-green-400">{correctTextFor(currentQuestion)}</span></>
+                : <><X className="w-4 h-4 text-red-400" /> Not quite — the answer is <span className="text-green-400">{correctTextFor(currentQuestion)}</span></>}
           </p>
           {currentQuestion.explanation && (
             <p className="text-xs text-foreground/80 leading-relaxed mt-1">
