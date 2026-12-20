@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
 import { getProject } from '@/lib/curriculum';
-import { priceOf, estimateBOM, inr } from '@/lib/prices';
+import { priceOf, inr } from '@/lib/prices';
 import { projectCost } from '@/components/projects/projectCost';
 import { Clock, IndianRupee, Wrench, ListChecks, AlertTriangle, Copy, Check, Download, ChevronDown, ChevronUp, Cpu, Maximize2 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
@@ -115,13 +115,13 @@ export default function ProjectDetail() {
               <div key={i} className="flex items-center gap-2 text-sm glass rounded-lg px-3 py-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 flex-shrink-0" />
                 <span className="flex-1">{comp}</span>
-                {pr && <span className="text-[11px] text-green-400 tabular-nums whitespace-nowrap">{inr(pr.lo)}–{inr(pr.hi)}</span>}
+                {pr && pr.hi > 0 && <span className="text-[11px] text-green-400 tabular-nums whitespace-nowrap">{inr(pr.lo)}–{inr(pr.hi)}</span>}
               </div>
             );
           })}
         </div>
-        {(() => { const b = estimateBOM(project.components); return b.hi > 0 && (
-          <p className="text-[11px] text-muted-foreground mt-3">Estimated total: <b className="text-green-400">{inr(b.lo)} – {inr(b.hi)}</b> (typical online prices in India, including the microcontroller board — subtract it if you already own one; tools not included{b.unknown ? `; ${b.unknown} item${b.unknown > 1 ? 's' : ''} not priced` : ''}).</p>
+        {(() => { const c = projectCost(project); return c.source === 'components' && (
+          <p className="text-[11px] text-muted-foreground mt-3">Estimated total: <b className="text-green-400">{c.totalLabel}</b> (typical online prices in India, including the microcontroller board — subtract it if you already own one; tools not included).</p>
         ); })()}
       </div>
 

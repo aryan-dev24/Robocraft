@@ -13,7 +13,10 @@ export const componentName = (c) => (typeof c === 'string' ? c : c?.name || Stri
 export function projectCost(project) {
   const components = (project?.components || []).map(componentName).filter(Boolean);
   const bom = estimateBOM(components);
-  if (bom.hi > 0) {
+  // A tiny priced remainder with unpriced parts beside it is not a project
+  // cost (this once showed a camera prototype as "2-6" because only an LED
+  // pattern had matched). Fall through to the estimate / "Cost varies".
+  if (bom.hi > 0 && !(bom.hi < 100 && bom.unknown > 0)) {
     return {
       lo: bom.lo,
       hi: bom.hi,
@@ -25,11 +28,19 @@ export function projectCost(project) {
       totalLabel: `${inr(bom.lo)} – ${inr(bom.hi)}${bom.unknown ? ` (+ ${bom.unknown} unpriced item${bom.unknown > 1 ? 's' : ''})` : ''}`,
     };
   }
-  const fallback = String(project?.estimatedCost || '').replace(/^₹\s*/, '').trim();
+  const raw = String(project?.estimatedCost || '').replace(/^₹\s*/, '').trim();
+  // Hand-written estimates arrive as "1000-1500"; show them Indian-formatted.
+  const range = raw.match(/^(\d[\d,]*)\s*[-–]\s*(\d[\d,]*)$/);
+  const fallback = range
+    ? `${Number(range[1].replace(/,/g, '')).toLocaleString('en-IN')}–${Number(range[2].replace(/,/g, '')).toLocaleString('en-IN')}`
+    : raw;
+  // Everything priced at ₹0 (computer/phone already owned, optional extras)
+  // means there is genuinely nothing extra to buy.
+  const noParts = components.length > 0 && bom.unknown === 0 && bom.hi === 0;
   return {
-    lo: null, hi: null, unknown: components.length, source: fallback ? 'estimate' : 'none',
-    label: fallback || 'Cost varies',
-    totalLabel: fallback ? `₹${fallback}` : 'Cost varies',
+    lo: null, hi: null, unknown: bom.unknown, source: fallback ? 'estimate' : 'none',
+    label: fallback || (noParts ? 'No extra parts' : 'Cost varies'),
+    totalLabel: fallback ? `₹${fallback}` : (noParts ? 'No extra parts to buy' : 'Cost varies'),
   };
 }
 

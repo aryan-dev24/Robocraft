@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { projectCost, codePinsMissingFromWiring } from './projectCost';
 import { estimateBOM } from '@/lib/prices';
+import { curricula } from '@/lib/curriculum';
 
 describe('projectCost is a single source', () => {
   it('displayed range equals the itemised component total', () => {
@@ -24,7 +25,7 @@ describe('projectCost is a single source', () => {
   });
 
   it('falls back to estimatedCost only when nothing can be priced', () => {
-    expect(projectCost({ estimatedCost: '₹500-800', components: ['Mystery part'] }).label).toBe('500-800');
+    expect(projectCost({ estimatedCost: '₹500-800', components: ['Mystery part'] }).label).toBe('500–800');
     expect(projectCost({ components: [] }).label).toBe('Cost varies');
   });
 
@@ -63,5 +64,43 @@ describe('generated code pins vs wiring guide', () => {
   it('no guide or no code means nothing to flag', () => {
     expect(codePinsMissingFromWiring('', wiring)).toEqual([]);
     expect(codePinsMissingFromWiring('void loop() { digitalWrite(8, HIGH); }', [])).toEqual([]);
+  });
+});
+
+describe('project cost audit (every class, every project)', () => {
+  it('no hardware project shows an implausibly tiny cost', () => {
+    const problems = [];
+    for (const [classId, c] of Object.entries(curricula)) {
+      for (const p of c.projects || []) {
+        const cost = projectCost(p);
+        if (cost.source === 'components') {
+          if (!(cost.lo <= cost.hi)) problems.push(`${classId}/${p.id}: lo>hi`);
+          if (cost.hi <= 100) problems.push(`${classId}/${p.id} ${p.title}: hi=${cost.hi} label=${cost.label}`);
+          // Indian grouping once a figure reaches four digits.
+          if (cost.hi >= 1000 && !cost.label.includes(',')) problems.push(`${classId}/${p.id}: ungrouped ${cost.label}`);
+        } else if (!['No extra parts', 'Cost varies'].includes(cost.label) && !/[\d,]/.test(cost.label)) {
+          problems.push(`${classId}/${p.id}: odd label ${cost.label}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('the Class 8 camera prototype is priced in hundreds, not single rupees', () => {
+    const p = curricula.class_8.projects.find(x => x.id === 'c8_proj_3');
+    const cost = projectCost(p);
+    expect(cost.hi).toBeGreaterThan(100);
+    expect(cost.label).not.toMatch(/^[0-9]–[0-9]/);
+  });
+
+  it('a tiny priced remainder beside unpriced parts is never the headline cost', () => {
+    const cost = projectCost({ components: ['LED', 'Mystery vision board'] });
+    expect(cost.label).toBe('Cost varies');
+    expect(projectCost({ estimatedCost: '₹1000-1500', components: ['LED', 'Mystery board'] }).label).toBe('1,000–1,500');
+  });
+
+  it('computer-only projects say no extra parts instead of a fake price', () => {
+    const cost = projectCost({ components: ['A computer with Scratch or PictoBlox', 'A microphone or webcam (optional)'] });
+    expect(cost.label).toBe('No extra parts');
   });
 });
