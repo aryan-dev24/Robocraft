@@ -28,6 +28,10 @@ export function initialAttempt(paper) {
   };
 }
 
+/** A written answer counts as attempted only with a real attempt typed. */
+export const MIN_ATTEMPT_CHARS = 10;
+export const isAttempted = (text) => String(text || '').trim().length >= MIN_ATTEMPT_CHARS;
+
 const blockOf = key => Number(String(key).split('-')[0]);
 
 /** Section B blocks that have at least one typed answer. */
@@ -70,9 +74,14 @@ export function attemptReducer(state, action) {
       return { ...state, paused: false, phase: PHASES.REVIEW, endedBy: 'finish' };
     case 'selfShort':
       if (state.phase !== PHASES.REVIEW) return state;
+      // A blank (or near-blank) answer earns no self-mark, however generous
+      // the student feels: self-marking a blank long answer raised a live
+      // score from 2 to 4/100 in the 20 Dec re-audit.
+      if (!isAttempted(state.short[action.i])) return state;
       return { ...state, selfShort: { ...state.selfShort, [action.i]: action.m } };
     case 'selfLong':
       if (state.phase !== PHASES.REVIEW) return state;
+      if (!isAttempted(state.long[action.key])) return state;
       return { ...state, selfLong: { ...state.selfLong, [action.key]: action.m } };
     case 'save':
       if (state.phase !== PHASES.REVIEW) return state;
@@ -100,9 +109,13 @@ export function attemptView(state) {
   };
 }
 
-/** The score for an attempt: MCQs plus any self-marked written answers. */
+/** The score for an attempt: MCQs plus self-marks for genuinely attempted answers only. */
 export function attemptScore(paper, state) {
-  return scorePaper(paper, { mcqPicks: state.mcq, shortMarks: state.selfShort, longMarks: state.selfLong });
+  const shortMarks = Object.fromEntries(Object.entries(state.selfShort || {})
+    .filter(([i]) => isAttempted(state.short?.[i])));
+  const longMarks = Object.fromEntries(Object.entries(state.selfLong || {})
+    .filter(([k]) => isAttempted(state.long?.[k])));
+  return scorePaper(paper, { mcqPicks: state.mcq, shortMarks, longMarks });
 }
 
 /** The Past papers entry. Its total and max are exactly the score that was shown when saved. */

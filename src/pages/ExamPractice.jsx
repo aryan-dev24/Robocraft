@@ -3,7 +3,7 @@ import { useApp } from '@/lib/AppContext';
 import { getSubjects } from '@/lib/curriculum';
 import { getTextbook } from '@/lib/curriculum/textbook';
 import { buildPaper, PATTERNS, UNITS } from '@/lib/exam/paper';
-import { attemptReducer, initialAttempt, attemptView, attemptScore, blocksInUse, canStartLong, historyEntry, xpForSave, PHASES } from '@/lib/exam/attempt';
+import { attemptReducer, initialAttempt, attemptView, attemptScore, blocksInUse, canStartLong, historyEntry, xpForSave, isAttempted, PHASES } from '@/lib/exam/attempt';
 import { downloadPaperPdf } from '@/lib/exam/paperPdf';
 import { OFFICIAL_PAPERS } from '@/lib/exam/officialPapers';
 import ExamCorner from '@/components/lesson/ExamCorner';
@@ -194,7 +194,7 @@ function PaperView({ paper, onSave }) {
         <div className="space-y-2">
           {paper.sectionA.shorts.map((q, i) => (
             <WrittenAnswer key={i} label={`(${i + 1})`} q={q} marks={p.A.shortMarks} text={st.short[i]} locked={!v.answersOpen}
-              review={v.showAnswers} canSelfMark={v.canSelfMark} selfValue={st.selfShort[i]} lessonTitle={paper.lessonTitle(q.lessonId)}
+              review={v.showAnswers} canSelfMark={v.canSelfMark && isAttempted(st.short[i])} selfValue={st.selfShort[i]} lessonTitle={paper.lessonTitle(q.lessonId)}
               onType={text => dispatch({ type: 'typeShort', i, text })} onSelfMark={m => dispatch({ type: 'selfShort', i, m })} />
           ))}
         </div>
@@ -215,7 +215,7 @@ function PaperView({ paper, onSave }) {
                   const limited = !canStartLong(st, key);
                   return (
                     <WrittenAnswer key={pi} label={`(${'abc'[pi]})`} q={q} marks={p.B.partMarks} text={st.long[key]}
-                      locked={!v.answersOpen || limited} limited={v.running && limited} review={v.showAnswers} canSelfMark={v.canSelfMark}
+                      locked={!v.answersOpen || limited} limited={v.running && limited} review={v.showAnswers} canSelfMark={v.canSelfMark && isAttempted(st.long[key])}
                       selfValue={st.selfLong[key]} lessonTitle={paper.lessonTitle(q.lessonId)}
                       onType={text => dispatch({ type: 'typeLong', key, text })} onSelfMark={m => dispatch({ type: 'selfLong', key, m })} />
                   );
@@ -403,7 +403,6 @@ function OfficialPapers({ classId }) {
               <ExternalLink className="w-3.5 h-3.5" /> {link.label} <span className="font-normal text-muted-foreground">(opens cisce.org)</span>
             </a>
           ))}
-          <p className="text-amber-500">{official.todo}</p>
           <p className="text-amber-500">The link leaves RoboCraft and opens the CISCE website in a new tab.</p>
         </div>
       )}

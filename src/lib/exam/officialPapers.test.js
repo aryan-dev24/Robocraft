@@ -2,15 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { OFFICIAL_PAPERS } from './officialPapers';
 
 describe('official CISCE links in Exam Prep', () => {
-  it('every link is an https PDF on cisce.org', () => {
+  it('every link is https on cisce.org and none is the dead 2025 PDF', () => {
     for (const cls of Object.values(OFFICIAL_PAPERS)) {
       for (const link of cls.links) {
         const url = new URL(link.url);
         expect(url.protocol).toBe('https:');
         expect(url.hostname).toBe('cisce.org');
-        expect(link.url.endsWith('.pdf')).toBe(true);
+        expect(link.url).not.toContain('ICSE_2025_SPECIMEN_661_RAI');
       }
     }
+    // Class X links the verified official specimen landing page
+    expect(OFFICIAL_PAPERS.class_10.links[0].url)
+      .toBe('https://cisce.org/specimen-question-papers-icse-class-x-2027/');
   });
 
   it('Class IX does not claim a CISCE Class IX paper; it points to the labelled Class X specimen', () => {
@@ -31,9 +34,10 @@ describe('official CISCE links in Exam Prep', () => {
     }
   });
 
-  it('every class keeps a visible TODO(owner) until its link is confirmed', () => {
+  it('no internal TODO text is shown to students', () => {
     for (const cls of Object.values(OFFICIAL_PAPERS)) {
-      expect(cls.todo).toMatch(/^TODO\(owner\)/);
+      expect(cls.todo).toBeUndefined();
+      expect(JSON.stringify(cls)).not.toMatch(/TODO/);
     }
   });
 });

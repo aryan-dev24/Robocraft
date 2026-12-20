@@ -160,3 +160,22 @@ describe('the 1 KB question', () => {
     expect(q.options.filter(o => o === '1024 bytes')).toHaveLength(1);
   });
 });
+
+describe('blank answers cannot be self-marked (audit score inflation)', () => {
+  it('self-marking a blank long answer does not change the score', () => {
+    const s = run(start(), { type: 'pick', i: 0, k: correct(0) }, { type: 'finish' });
+    const before = attemptScore(paper, s).total;
+    const after = run(s, { type: 'selfLong', key: '0-0', m: 2 }, { type: 'selfShort', i: 0, m: 2 });
+    expect(after.selfLong).toEqual({});
+    expect(attemptScore(paper, after).total).toBe(before);
+  });
+  it('a near-blank answer (under the minimum) earns no self-mark; a real attempt does', () => {
+    const s = run(start(),
+      { type: 'typeLong', key: '0-0', text: 'robot' },
+      { type: 'typeLong', key: '0-1', text: 'A sensor measures distance using ultrasonic echoes.' },
+      { type: 'finish' });
+    const marked = run(s, { type: 'selfLong', key: '0-0', m: 2 }, { type: 'selfLong', key: '0-1', m: 2 });
+    expect(marked.selfLong['0-0']).toBeUndefined();
+    expect(marked.selfLong['0-1']).toBe(2);
+  });
+});
