@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from '@/lib/reminders';
 import { toast } from '@/components/ui/use-toast';
 import { payOnce, awardDailyMissions } from '@/lib/rewards';
-import { mergeClass } from '@/lib/mergeProgress';
+import { mergeProgressMaps, planGuestCarryover } from '@/lib/mergeProgress';
 import { isLeaderboardClass } from '@/lib/leaderboardEligibility';
 
 const AppContext = createContext();
@@ -16,15 +16,15 @@ const AppContext = createContext();
 // also lives in memory and on the server, so a failed write must never take the
 // screen down with it.
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* full or blocked */ } };
-
-const mergeProgress = (local = {}, server = {}) => {
-  const out = {};
-  for (const classId of new Set([...Object.keys(local || {}), ...Object.keys(server || {})])) {
-    const l = local?.[classId], r = server?.[classId];
-    out[classId] = l && r ? mergeClass(l, r) : (l || r);
-  }
-  return out;
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const lsRemove = (k) => { try { localStorage.removeItem(k); } catch { /* blocked */ } };
+const lsJson = (k) => {
+  const raw = lsGet(k);
+  if (raw == null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch { return null; }
 };
 
 const localDayOf = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -49,23 +49,46 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     if (!authChecked) return;
 
-    const uid = user?.id || 'guest';
+    const signedIn = !!user?.id && !isGuest;
+    const uid = signedIn ? user.id : 'guest';
 
     // What this device has, and what the server has. A student who studied
     // offline on their phone and then opened the app on a tablet must not lose
     // either side, so the two are merged rather than one replacing the other.
-    let localProgress = {};
-    const stored = lsGet(storageKey(uid));
-    if (stored) { try { localProgress = JSON.parse(stored) || {}; } catch { /* corrupt: ignore */ } }
+    const localProgress = lsJson(storageKey(uid)) || {};
 
-    const serverData = (user && !isGuest && user.robocraft_data) ? user.robocraft_data : null;
+    const serverData = (signedIn && user.robocraft_data) ? user.robocraft_data : null;
     const serverProgress = serverData?.progress || {};
 
-    const loadedProgress = mergeProgress(localProgress, serverProgress);
-    const loadedClass = serverData?.selectedClass || lsGet(classKey(uid)) || null;
+    let loadedProgress = mergeProgressMaps(localProgress, serverProgress);
+    let loadedClass = serverData?.selectedClass || lsGet(classKey(uid)) || null;
+
+    // Guest -> signed-in carryover: progress earned as a guest on this device
+    // (robocraft_progress_guest) is merged into the account instead of being
+    // left behind under the guest key. Unions/maxes only — account progress
+    // and choices are never overwritten. The guest copy is removed only after
+    // the merged copy is safely written under the account key, so a failed
+    // write loses nothing and the next sign-in retries the same merge.
+    let clearGuest = false;
+    if (signedIn) {
+      const plan = planGuestCarryover({
+        guestProgress: lsJson(storageKey('guest')),
+        accountProgress: loadedProgress,
+        guestClass: lsGet(classKey('guest')),
+        accountClass: loadedClass,
+      });
+      loadedProgress = plan.progress;
+      loadedClass = plan.selectedClass;
+      clearGuest = plan.clearGuest;
+    }
 
     // Write the merged copy straight back so this device is whole even offline.
-    lsSet(storageKey(uid), JSON.stringify(loadedProgress));
+    const wrote = lsSet(storageKey(uid), JSON.stringify(loadedProgress));
+    if (loadedClass) lsSet(classKey(uid), loadedClass);
+    if (clearGuest && wrote) {
+      lsRemove(storageKey('guest'));
+      lsRemove(classKey('guest'));
+    }
 
     setSelectedClass(loadedClass);
     progressRef.current = loadedProgress;
