@@ -32,7 +32,7 @@ export default function InstallHint() {
       <ol className="text-xs text-muted-foreground space-y-1.5">
         <li className="flex items-center gap-1.5">1. Tap <Share className="w-4 h-4 text-cyan-400 inline" /> <b className="text-foreground">Share</b> in Safari (bottom bar, or ••• first)</li>
         <li className="flex items-center gap-1.5">2. Tap <PlusSquare className="w-4 h-4 text-cyan-400 inline" /> <b className="text-foreground">Add to Home Screen</b></li>
-        <li>3. Tap <b className="text-foreground">Add</b> — RoboCraft opens like an app, even offline.</li>
+        <li>3. Tap <b className="text-foreground">Add</b> — RoboCraft opens like an app, and most lessons and tools work offline after your first visit (AI features, videos, sign-in and sync need internet).</li>
       </ol>
     </div>
   );
