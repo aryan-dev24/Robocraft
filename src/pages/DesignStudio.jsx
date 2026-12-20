@@ -8,6 +8,7 @@ import { combine, volume } from '@/lib/design/csg';
 import { PARTS, PROJECTS, buildPart, designBounds } from '@/lib/design/parts';
 import { downloadFile } from '@/lib/platform';
 import BuildAnything3D from '@/components/design/BuildAnything3D';
+import { loadRecords, saveRecord, deleteRecord } from '@/lib/localSave';
 import {
   ChevronLeft, Undo2, Redo2, Save, Download, Trash2, Copy, Group, Ungroup, Move3d, Rotate3d, Scaling,
   Home as HomeIcon, ArrowDownToLine, FlipHorizontal2, Box, Layers, ClipboardList, X, Check, FolderOpen, ZoomIn, ZoomOut, MousePointer2, SlidersHorizontal, FilePlus2, Sparkles,
@@ -17,8 +18,7 @@ const StudioView = lazyRetry(() => import('@/components/design/StudioView'));
 const KEY = 'robocraft_designs';
 const COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f8fafc', '#334155'];
 
-const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
-const saveAll = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* storage full */ } };
+const loadAll = () => loadRecords(KEY);
 
 function ShapeIcon({ type }) {
   const c = '#60a5fa';
@@ -46,6 +46,7 @@ export default function DesignStudio() {
   const [design, setDesign] = useState({ id: null, name: 'Untitled design' });
   const [projectId, setProjectId] = useState(null);
   const [showFiles, setShowFiles] = useState(false);
+  const [savedList, setSavedList] = useState(() => loadAll());
   const [showBuildAnything, setShowBuildAnything] = useState(false);
   const [robotPlan, setRobotPlan] = useState(null);
   const [showRobotPlan, setShowRobotPlan] = useState(false);
@@ -191,14 +192,16 @@ export default function DesignStudio() {
 
   // ── files ──
   const save = () => {
-    const name = window.prompt('Design name:', design.name);
-    if (!name) return;
-    const list = loadAll();
+    if (!objects.length) return flash('Add a shape first, then tap Save.');
+    // No window.prompt: it is blocked/auto-dismissed in some browsers,
+    // which made guest Save a silent no-op. Save immediately on-device.
+    const name = design.name && design.name !== 'Untitled design' ? design.name : `Design ${new Date().toLocaleDateString()}`;
     const id = design.id || `d${Date.now()}`;
-    const rec = { id, name, objects, updated: Date.now() };
-    const i = list.findIndex(d => d.id === id);
-    if (i >= 0) list[i] = rec; else list.unshift(rec);
-    saveAll(list); setDesign({ id, name }); flash('Saved');
+    const res = saveRecord(KEY, { id, name, objects, updated: Date.now() });
+    if (!res.ok) return flash('Could not save — this device is out of storage space.');
+    setSavedList(res.list);
+    setDesign({ id, name });
+    flash(`Saved "${name}" on this device`);
   };
   const open = (d) => { setObjects(d.objects); setPast([]); setFuture([]); setSelected([]); setDesign({ id: d.id, name: d.name }); setShowFiles(false); };
   const newDesign = () => { if (objects.length && !window.confirm('Start a new design? Unsaved changes will be lost.')) return; setObjects([]); setPast([]); setFuture([]); setSelected([]); setDesign({ id: null, name: 'Untitled design' }); setShowFiles(false); };
@@ -238,7 +241,7 @@ export default function DesignStudio() {
         <div className="ml-auto flex items-center gap-1">
           <IconBtn onClick={undo} disabled={!past.length} title="Undo"><Undo2 className="w-4 h-4" /></IconBtn>
           <IconBtn onClick={redo} disabled={!future.length} title="Redo"><Redo2 className="w-4 h-4" /></IconBtn>
-          <IconBtn onClick={() => setShowFiles(true)} title="My designs"><FolderOpen className="w-4 h-4" /></IconBtn>
+          <IconBtn onClick={() => { setSavedList(loadAll()); setShowFiles(true); }} title="My designs"><FolderOpen className="w-4 h-4" /></IconBtn>
           <IconBtn onClick={save} title="Save"><Save className="w-4 h-4" /></IconBtn>
           {robotPlan && (
             <button onClick={() => setShowRobotPlan(true)} className="px-2.5 py-1.5 rounded-lg glass text-[11px] font-bold text-violet-500 shrink-0" title="Wiring, code and parts for the robot you built">
@@ -423,16 +426,16 @@ export default function DesignStudio() {
               <button onClick={() => setShowFiles(false)}><X className="w-4 h-4" /></button>
             </div>
             <button onClick={newDesign} className="w-full mb-2 py-2 rounded-xl glass text-xs font-semibold flex items-center justify-center gap-1.5"><FilePlus2 className="w-4 h-4" /> New design</button>
-            {loadAll().map(d => (
+            {savedList.map(d => (
               <div key={d.id} className="flex items-center gap-2 glass rounded-xl p-2.5 mb-1.5">
                 <button onClick={() => open(d)} className="flex-1 text-left">
                   <p className="text-xs font-semibold">{d.name}</p>
                   <p className="text-[10px] text-muted-foreground">{d.objects.length} objects · {new Date(d.updated).toLocaleDateString()}</p>
                 </button>
-                <button onClick={() => { if (window.confirm(`Delete "${d.name}"?`)) { saveAll(loadAll().filter(x => x.id !== d.id)); setShowFiles(f => !f); setTimeout(() => setShowFiles(true), 0); } }}><Trash2 className="w-4 h-4 text-red-400" /></button>
+                <button onClick={() => { if (window.confirm(`Delete "${d.name}"?`)) setSavedList(deleteRecord(KEY, d.id)); }}><Trash2 className="w-4 h-4 text-red-400" /></button>
               </div>
             ))}
-            {!loadAll().length && <p className="text-xs text-muted-foreground text-center py-4">No saved designs yet.</p>}
+            {!savedList.length && <p className="text-xs text-muted-foreground text-center py-4">No saved designs yet.</p>}
           </div>
         </div>
       )}
