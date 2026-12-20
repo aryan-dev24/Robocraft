@@ -5,6 +5,13 @@ import { appUrl } from '@/lib/utils';
 import { accountsEnabled } from '@/lib/features';
 
 const AuthContext = createContext();
+
+// Guest problem reports queue on the device and are sent only once the
+// student is signed in. Fire-and-forget: a slow/offline flush must never
+// hold up sign-in, and anything that fails stays queued for next time.
+const flushReportsOnSignIn = () => {
+  import('@/lib/reports').then(m => m.flushQueuedReports()).catch(() => {});
+};
 const GUEST_KEY = 'robocraft_guest_session';
 
 export const AuthProvider = ({ children }) => {
@@ -39,6 +46,7 @@ export const AuthProvider = ({ children }) => {
           const record = await backend.auth.me();
           try { localStorage.removeItem(GUEST_KEY); } catch {}
           setUser(record); setIsGuest(false); setIsAuthenticated(true);
+          flushReportsOnSignIn();
         } catch {
           applyGuest();
         }
@@ -60,6 +68,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const record = await backend.auth.me();
       setUser(record); setIsAuthenticated(true); setIsGuest(false);
+      flushReportsOnSignIn();
     } catch { applyGuest(); }
     setAuthChecked(true); setIsLoadingAuth(false);
   }, []);

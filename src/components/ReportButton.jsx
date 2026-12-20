@@ -30,7 +30,7 @@ export default function ReportButton({ ai = false, context = {}, label = 'Report
               <div className="text-center py-4">
                 <Check className="w-8 h-8 text-green-500 mx-auto mb-2" />
                 <p className="text-sm font-semibold">Thank you!</p>
-                <p className="text-xs text-muted-foreground mt-1">{state === 'sent' ? 'Your report was sent. We review every report.' : 'Saved on this device. Reports are sent only while you are signed in, so this will go out with your next report after you sign in.'}</p>
+                <p className="text-xs text-muted-foreground mt-1">{state === 'sent' ? 'Your report was sent. We review every report.' : 'Saved on this device. Reports are sent only while you are signed in, so this will be sent automatically when you sign in.'}</p>
                 <button onClick={() => setOpen(false)} className="mt-4 px-4 py-2 rounded-xl glass text-xs">Close</button>
               </div>
             ) : (
