@@ -9,8 +9,9 @@ const FAST_MODEL = MODEL;
 const CACHE_SECONDS = 7 * 24 * 3600;                         // identical requests are answered from cache
 const GUARD = '@cf/meta/llama-guard-3-8b';
 const ALLOWED_ORIGINS = [
-  'https://robocraft-edu.github.io',  // web / iPhone version
-  'https://aryanworldwide.github.io', // old address, kept while people move over
+  'https://aryan-dev24.github.io',    // canonical web / iPhone version
+  'https://robocraft-edu.github.io',  // previous web address, kept until the canonical deploy is verified
+  'https://aryanworldwide.github.io', // old address; kept because no evidence yet that it is unused
   'https://localhost',                // Android app
   'capacitor://localhost',
   'http://localhost:5173',            // local development

@@ -14,12 +14,12 @@
 //   FIREBASE_API_KEY   – the public web key from src/config/services.js
 
 const ADMIN_EMAIL = 'aryansonkar243@gmail.com';
-const REPO = 'robocraft-edu/Robocraft';
+const REPO = 'aryan-dev24/robocraft';
 const BASE = 'main';
 const CLAUDE_MODEL = 'claude-sonnet-5-5';
 const MAX_FILE_CHARS = 150000;
 const MAX_FILES_PER_CHANGE = 8;
-const ORIGINS = ['https://robocraft-edu.github.io', 'http://localhost:5174'];
+const ORIGINS = ['https://aryan-dev24.github.io', 'http://localhost:5174'];
 const TEXT_EXT = /\.(jsx?|tsx?|css|html?|json|md|ya?ml|svg|txt|toml|rules|xml|gradle|properties|kts?|java|cjs|mjs|webmanifest)$/i;
 
 const SYSTEM = `You change code in RoboCraft, a React learning app for Indian school students (Classes 9–11).
