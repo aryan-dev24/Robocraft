@@ -26,7 +26,7 @@ export default function Problems() {
     const ids = active === 'mixed' ? topics.map(t => t.id) : [active];
     const t = topics.find(x => x.id === active);
     return (
-      <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
         <button onClick={() => setActive(null)} className="text-xs text-cyan-500 mb-3">← All topics</button>
         <h1 className="text-lg font-bold mb-3">{active === 'mixed' ? 'Mixed practice' : t?.title}</h1>
         <ProblemSolver topicIds={ids} />
@@ -36,7 +36,7 @@ export default function Problems() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
       <div className="flex items-center gap-2 mb-1">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Sigma className="w-5 h-5 text-cyan-500" /> Numerical Practice</h1>

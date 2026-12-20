@@ -46,7 +46,7 @@ export default function PythonPlayground() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 pb-28 space-y-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 pb-28 space-y-4">
       <BackButton />
       <div className="flex items-center gap-3 animate-slide-up">
         <div className="w-11 h-11 rounded-2xl bg-green-500/15 flex items-center justify-center"><Terminal className="w-5 h-5 text-green-400" /></div>

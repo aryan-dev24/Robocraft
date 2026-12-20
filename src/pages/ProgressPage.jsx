@@ -55,7 +55,7 @@ export default function ProgressPage() {
   const ringOffset = ringCircumference - (completionRate / 100) * ringCircumference;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-4 space-y-5">
+    <div className="max-w-5xl lg:max-w-6xl mx-auto px-4 py-4 space-y-5">
       <div className="animate-slide-up">
         <h1 className="text-2xl font-bold gradient-text">Progress</h1>
         <p className="text-sm text-muted-foreground">{formatClass(selectedClass)} • Your learning journey</p>
@@ -85,7 +85,7 @@ export default function ProgressPage() {
           </div>
         </div>
         <div className="flex-1">
-          <h3 className="font-bold mb-1">Overall Progress</h3>
+          <h2 className="font-bold mb-1">Overall Progress</h2>
           <p className="text-sm text-muted-foreground mb-3">{progress.completedLessons.length} of {totalLessons} lessons completed</p>
           <div className="grid grid-cols-2 gap-2">
             <div className="glass rounded-lg p-2">
@@ -136,7 +136,7 @@ export default function ProgressPage() {
           {subjectProgress.map(subject => (
             <div key={subject.id} className="glass-strong rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="text-sm font-medium" style={{ color: ink(subject.color) }}>{subject.name}</h4>
+                <h3 className="text-sm font-medium" style={{ color: ink(subject.color) }}>{subject.name}</h3>
                 <span className="text-xs text-muted-foreground">{subject.completed}/{subject.total}</span>
               </div>
               <div className="h-2 glass rounded-full overflow-hidden">
@@ -158,7 +158,7 @@ export default function ProgressPage() {
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-2" style={{ background: `${ach.color}15` }}>
                   <Icon className="w-6 h-6" style={{ color: ink(ach.color, 0.125) }} />
                 </div>
-                <h4 className="text-xs font-bold">{ach.title}</h4>
+                <h3 className="text-xs font-bold">{ach.title}</h3>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{ach.desc}</p>
                 {ach.earned && <p className="text-[10px] mt-1" style={{ color: ink(ach.color) }}>✓ Earned</p>}
               </div>

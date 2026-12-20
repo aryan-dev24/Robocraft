@@ -261,8 +261,8 @@ function ContactCard({ onClose }) {
         initial={{ rotateY: -180, scale: 0.6, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} exit={{ rotateY: 90, scale: 0.8, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 140, damping: 16 }}>
         <div className="rounded-[22px] bg-[#0b1020] p-6 text-center">
-          <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><X className="w-4 h-4" /></button>
-          <img src={PHOTO} alt="" className="w-20 h-20 rounded-full object-cover mx-auto ring-4 ring-cyan-400/40" />
+          <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center tap-target"><X className="w-4 h-4" /></button>
+          <img src={PHOTO} alt="Aryan, the creator of RoboCraft" className="w-20 h-20 rounded-full object-cover mx-auto ring-4 ring-cyan-400/40" />
           <p className="mt-3 text-[11px] font-bold tracking-[0.3em] text-cyan-300">CONTACT ME</p>
           <p className="text-xl font-black mt-1">Say hi to Aryan 👋</p>
           <p className="text-xs text-slate-400 mt-1">Ideas, bugs, feedback or just hello. I reply to everyone.</p>

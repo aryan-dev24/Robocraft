@@ -79,7 +79,7 @@ export default function ClassSelection() {
                   </div>
 
                   {/* Name */}
-                  <h3 className="text-base sm:text-lg font-bold mb-1 leading-tight" style={{ color: cls.color }}>{cls.name}</h3>
+                  <h2 className="text-base sm:text-lg font-bold mb-1 leading-tight" style={{ color: cls.color }}>{cls.name}</h2>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug line-clamp-2">{cls.desc}</p>
                   <p className="mt-auto pt-1 text-[11px] sm:text-xs font-medium truncate" style={{ color: `${cls.color}99` }}>{cls.lessons}</p>
 
@@ -101,7 +101,7 @@ export default function ClassSelection() {
           >
             <div className="relative z-10 h-full flex flex-col">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl glass flex items-center justify-center text-3xl sm:text-4xl mb-2 sm:mb-3 shrink-0 group-hover:scale-110 transition-transform duration-300">🐍</div>
-              <h3 className="text-base sm:text-lg font-bold leading-tight text-emerald-600 dark:text-emerald-400">Learn Python</h3>
+              <h2 className="text-base sm:text-lg font-bold leading-tight text-emerald-600 dark:text-emerald-400">Learn Python</h2>
               <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug line-clamp-2">Beginner to advanced · Hindi videos by CodeWithHarry · quizzes, flash cards, coding tasks and projects</p>
               <p className="mt-auto pt-1 text-[11px] sm:text-xs font-medium truncate text-emerald-600/80 dark:text-emerald-400/80">{LESSON_COUNT} lessons · {PROJECT_COUNT} projects</p>
             </div>

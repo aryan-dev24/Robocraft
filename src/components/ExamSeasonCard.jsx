@@ -33,10 +33,10 @@ export default function ExamSeasonCard() {
     return (
       <div className="glass-strong rounded-2xl p-4 space-y-2">
         <p className="text-sm font-bold flex items-center gap-2"><CalendarClock className="w-4 h-4 text-amber-400" /> Exam-season mode</p>
-        <select value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full glass rounded-lg px-3 py-2 text-xs bg-transparent">
+        <select aria-label="Exam name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full glass rounded-lg px-3 py-2 text-xs bg-transparent">
           {PRESETS.map(p => <option key={p}>{p}</option>)}
         </select>
-        <input type="date" value={form.date} min={localDay()} onChange={e => setForm({ ...form, date: e.target.value })} className="w-full glass rounded-lg px-3 py-2 text-xs bg-transparent" />
+        <input aria-label="Exam date" type="date" value={form.date} min={localDay()} onChange={e => setForm({ ...form, date: e.target.value })} className="w-full glass rounded-lg px-3 py-2 text-xs bg-transparent" />
         <div className="flex gap-2">
           <button onClick={save} className="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">{form.date ? 'Start my plan' : 'Turn off'}</button>
           <button onClick={() => setEditing(false)} className="px-3 py-2 rounded-xl glass text-xs">Cancel</button>

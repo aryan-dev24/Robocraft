@@ -34,6 +34,10 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 window.__rcReloadForStaleChunk = reloadForStaleChunk;
 
+// The static page ships a skip link for no-JS readers; the app renders its
+// own, so retire the static one or keyboard users would meet two.
+document.getElementById('boot-skip')?.remove();
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ThemeProvider>
     <App />

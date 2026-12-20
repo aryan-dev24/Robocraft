@@ -70,7 +70,7 @@ export default function ProblemSolver({ topicIds, compact = false, onAnswered })
         </div>
       ) : (
         <form onSubmit={e => { e.preventDefault(); submit(); }} className="flex gap-2">
-          <input value={given} onChange={e => setGiven(e.target.value)} disabled={result !== null}
+          <input aria-label="Your answer" value={given} onChange={e => setGiven(e.target.value)} disabled={result !== null}
             inputMode={problem.text ? 'text' : 'decimal'} placeholder={problem.text ? 'Your answer' : 'Your answer (number)'}
             className="flex-1 min-w-0 rounded-xl bg-background/60 border border-border px-3 py-2.5 text-sm outline-none focus:border-cyan-500" />
           {problem.unit && <span className="self-center text-xs text-muted-foreground">{problem.unit}</span>}

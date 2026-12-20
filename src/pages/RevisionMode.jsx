@@ -99,7 +99,7 @@ export default function RevisionMode() {
 
   if (phase === 'srs') {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-4">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
         <div className="mb-4 flex items-center gap-2"><BackButton onClick={() => setPhase('select')} /><h1 className="text-lg font-bold">Daily spaced review</h1></div>
         <SpacedReview onExit={() => setPhase('select')} />
       </div>
@@ -109,7 +109,7 @@ export default function RevisionMode() {
   // ── Selection screen ──
   if (phase === 'select') {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-4">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
         <div className="mb-4 flex items-center gap-2 animate-slide-up"><BackButton /><h1 className="text-lg font-bold">Revision Mode</h1></div>
         <button onClick={() => setPhase('srs')} className="w-full glass-strong rounded-2xl p-4 mb-4 flex items-center gap-3 text-left border border-cyan-500/30 animate-slide-up">
           <div className="w-10 h-10 rounded-xl bg-cyan-500/15 flex items-center justify-center"><Layers className="w-5 h-5 text-cyan-400" /></div>
@@ -147,7 +147,7 @@ export default function RevisionMode() {
   if (phase === 'complete') {
     const accuracy = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
-      <div className="max-w-2xl mx-auto px-4 py-4">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
         <div className="text-center mb-6 animate-scale-in">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500/20 to-cyan-500/20 flex items-center justify-center mx-auto mb-3 animate-pulse-glow">
             <Trophy className="w-10 h-10 text-green-400" />
@@ -189,7 +189,7 @@ export default function RevisionMode() {
   const progressPct = Math.round(((idx) / queue.length) * 100);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
       <div className="mb-3 flex items-center justify-between animate-slide-up">
         <BackButton onClick={() => setPhase('select')} />
         <span className="text-[10px] text-muted-foreground">{idx + 1} / {queue.length}</span>
@@ -280,7 +280,7 @@ export default function RevisionMode() {
               );
             })()}
           </div>
-          <button aria-label="Next" onClick={next} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold hover:neon-glow">
+          <button onClick={next} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold hover:neon-glow">
             {idx + 1 >= queue.length ? 'See results' : 'Next concept'} <ChevronRight className="w-4 h-4" />
           </button>
         </div>

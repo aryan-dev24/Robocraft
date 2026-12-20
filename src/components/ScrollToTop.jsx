@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { scrollBehavior } from "@/lib/reducedMotion";
 
 const getHashId = (hash) => {
   const rawId = hash.slice(1);
@@ -21,7 +22,10 @@ export default function ScrollToTop() {
     if (hash) {
       const id = getHashId(hash);
       const timer = window.setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+        const el = document.getElementById(id);
+        el?.scrollIntoView({ behavior: scrollBehavior() });
+        // Skip link: move keyboard focus into the content, not just the view.
+        if (id === 'main') el?.focus({ preventScroll: true });
       }, 50);
       return () => window.clearTimeout(timer);
     }

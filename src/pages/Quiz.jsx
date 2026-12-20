@@ -51,7 +51,7 @@ function QuizRun() {
     const elsewhere = getLesson(selectedClass, id) ? null : findLessonAnywhere(id);
     const classNames = { class_9: 'Class 9', class_10: 'Class 10', class_11: 'Class 11' };
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8 text-center">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-8 text-center">
         {elsewhere ? (
           <>
             <p className="text-muted-foreground">This quiz belongs to a {classNames[elsewhere.classId] || 'different'} chapter.</p>
@@ -140,13 +140,13 @@ function QuizRun() {
     const coinsEarned = practiceMode ? 0 : score * 2;
 
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-8">
         <Confetti trigger={showConfetti} onComplete={() => setShowConfetti(false)} />
         <div className="glass-strong rounded-3xl p-8 text-center animate-scale-in">
           <div className="w-20 h-20 rounded-full bg-gradient-to-r from-cyan-500/20 to-blue-600/20 flex items-center justify-center mx-auto mb-4 animate-pulse-glow">
             <Trophy className="w-10 h-10 text-cyan-400" />
           </div>
-          <h2 className="text-2xl font-bold gradient-text mb-2">{practiceMode ? 'Practice Complete!' : 'Quiz Complete!'}</h2>
+          <h1 className="text-2xl font-bold gradient-text mb-2">{practiceMode ? 'Practice Complete!' : 'Quiz Complete!'}</h1>
           <p className="text-sm text-muted-foreground mb-6">You scored {score} out of {quizQuestions.length}</p>
 
           {/* Score circle */}
@@ -257,7 +257,8 @@ function QuizRun() {
 
   // Quiz question screen
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
+      <h1 className="sr-only">Quiz</h1>
       {/* Header */}
       <div className="flex items-center justify-between mb-4 animate-slide-up">
         <button onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(`/lesson/${id}`))} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-cyan-400 transition-colors">
@@ -294,7 +295,7 @@ function QuizRun() {
             value={selectedAnswer || ''}
             onChange={e => setSelectedAnswer(e.target.value)}
             disabled={showResult}
-            placeholder="Type your answer..."
+            aria-label="Your answer" placeholder="Type your answer..."
             className={`w-full glass-strong rounded-xl p-4 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500/50 transition-all ${
               showResult
                 ? (fillCheck(selectedAnswer, currentQuestion.answer).correct ? 'border-green-500/50' : 'border-red-500/50')
@@ -360,7 +361,7 @@ function QuizRun() {
             Submit Answer
           </button>
         ) : (
-          <button aria-label="Next"
+          <button
             onClick={handleNext}
             className="w-full py-3.5 rounded-2xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:neon-glow transition-all flex items-center justify-center gap-2"
           >

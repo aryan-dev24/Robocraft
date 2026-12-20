@@ -1,4 +1,5 @@
 import React from 'react';
+import { keyActivate } from '@/lib/keyActivate';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
 import { getLevel } from '@/lib/gamification';
@@ -152,7 +153,7 @@ export default function EngineeringHome() {
           <h3 className="text-xs font-bold text-red-400 uppercase tracking-wider flex items-center gap-1.5 mb-3"><AlertTriangle className="w-3.5 h-3.5" /> Weak Areas</h3>
           <div className="space-y-2">
             {weak.map((w, i) => (
-              <div key={i} className="flex items-center gap-3 glass rounded-lg p-2.5 cursor-pointer hover:bg-cyan-500/5 transition-colors" onClick={() => navigate(`/lesson/${w.lessonId}`)}>
+              <div key={i} role="button" tabIndex={0} className="flex items-center gap-3 glass rounded-lg p-2.5 min-h-[44px] cursor-pointer hover:bg-cyan-500/5 transition-colors" onClick={() => navigate(`/lesson/${w.lessonId}`)} onKeyDown={keyActivate(() => navigate(`/lesson/${w.lessonId}`))}>
                 <span className="w-6 h-6 rounded-md bg-red-500/15 flex items-center justify-center text-[10px] font-bold text-red-400">{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium truncate">{w.name}</p>
@@ -211,7 +212,7 @@ export default function EngineeringHome() {
             </div>
           ))}
           {recent.nextUp.map(l => (
-            <div key={l.id} className="flex items-center gap-2 text-xs cursor-pointer hover:text-cyan-400 transition-colors" onClick={() => navigate(`/lesson/${l.id}`)}>
+            <div key={l.id} role="button" tabIndex={0} className="flex items-center gap-2 text-xs min-h-[40px] cursor-pointer hover:text-cyan-400 transition-colors" onClick={() => navigate(`/lesson/${l.id}`)} onKeyDown={keyActivate(() => navigate(`/lesson/${l.id}`))}>
               <span className="text-muted-foreground">○</span>
               <span className="text-muted-foreground">{l.title}</span>
               <ArrowRight className="w-3 h-3 text-muted-foreground ml-auto" />

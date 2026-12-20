@@ -111,7 +111,7 @@ export default function Shop({ classId, hideBack = false }) {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 pb-28">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 pb-28">
       {!hideBack && <BackButton className="mb-3" />}
       <div className="flex items-center justify-between mb-4 animate-slide-up">
         <div className="flex items-center gap-3">
@@ -214,7 +214,7 @@ export default function Shop({ classId, hideBack = false }) {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setConfirmItem(null)}>
           <div className="bg-background border border-border rounded-2xl p-5 w-full max-w-xs text-center" onClick={e => e.stopPropagation()}>
             <div className="h-16 flex items-center justify-center mb-2"><ItemPreview item={confirmItem} /></div>
-            <h3 className="font-bold mb-1">Buy {confirmItem.name}?</h3>
+            <h2 className="font-bold mb-1">Buy {confirmItem.name}?</h2>
             <p className="text-xs text-muted-foreground mb-4">Costs {confirmItem.cost} coins. You will have {coins - confirmItem.cost} left.</p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => setConfirmItem(null)} className="py-2.5 rounded-xl glass text-sm font-bold">Cancel</button>
@@ -230,7 +230,7 @@ export default function Shop({ classId, hideBack = false }) {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Open ${confirmBox.name}?`} onClick={() => setConfirmBox(null)}>
           <div className="bg-background border border-border rounded-2xl p-5 w-full max-w-xs text-center" onClick={e => e.stopPropagation()}>
             <Gift className="w-10 h-10 mx-auto mb-2" style={{ color: confirmBox.color }} />
-            <h3 className="font-bold mb-1">Open {confirmBox.name}?</h3>
+            <h2 className="font-bold mb-1">Open {confirmBox.name}?</h2>
             <p className="text-xs text-muted-foreground mb-2">
               Costs {confirmBox.cost} coins (you will have {coins - confirmBox.cost} left).
               You always get {stats.coinRange[0]}–{stats.coinRange[1]} coins + {stats.xpRange[0]}–{stats.xpRange[1]} XP back,
@@ -253,7 +253,7 @@ export default function Shop({ classId, hideBack = false }) {
           <div className="bg-background border border-border rounded-2xl p-6 w-full max-w-xs text-center relative" onClick={e => e.stopPropagation()}>
             <button onClick={() => setBoxResult(null)} className="absolute top-3 right-3 text-muted-foreground" aria-label="Close"><X className="w-4 h-4" /></button>
             <Sparkles className="w-10 h-10 mx-auto mb-2" style={{ color: boxResult.box.color }} />
-            <h3 className="font-bold mb-3">{boxResult.box.name} opened!</h3>
+            <h2 className="font-bold mb-3">{boxResult.box.name} opened!</h2>
             <div className="space-y-2">
               {boxResult.rewards.map((r, i) => (
                 <div key={i} className="glass rounded-xl py-2 flex items-center justify-center gap-2 font-bold">

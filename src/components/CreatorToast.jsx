@@ -91,7 +91,7 @@ export default function CreatorToast() {
                 <span className="block text-[11px] text-slate-300 truncate">Aryan built RoboCraft · tap to say hi</span>
               </span>
             </button>
-            <button onClick={dismiss} aria-label="Dismiss" className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white shrink-0"><X className="w-4 h-4" /></button>
+            <button onClick={dismiss} aria-label="Dismiss" className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white shrink-0 tap-target"><X className="w-4 h-4" /></button>
             <motion.span className="absolute left-0 bottom-0 h-[3px] w-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 origin-left"
               initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: SHOW_MS / 1000, ease: 'linear' }} />
           </motion.div>

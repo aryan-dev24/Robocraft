@@ -30,28 +30,31 @@
 <p>RoboCraft is used by school students on phones, tablets and computers, and we want everyone to be able to study with it.</p>
 
 <h2>What we aim for</h2>
-<p>We aim to meet <b>WCAG 2.2 level AA</b>. We test the app with a keyboard, with the browser zoomed, in light and dark themes, and with an automated contrast check on every screen.</p>
+<p>We aim to meet <b>WCAG 2.2 level AA</b>, but RoboCraft does <b>not</b> claim WCAG conformance: it has not had a full independent audit, and some parts listed below are known not to meet it yet. This statement describes what we have built and what we know is limited, as of 20 December 2026.</p>
 
-<h2>What already works</h2>
+<h2>What is supported</h2>
 <ul>
-  <li>Light and dark themes that follow your device setting, with text contrast checked against the AA thresholds.</li>
-  <li>A "skip to content" link, one main landmark per page and headings in order.</li>
-  <li>The whole app works with a keyboard; focus stays visible.</li>
-  <li>Text scales with your browser or system font-size setting; nothing is in a fixed-size image.</li>
-  <li>Buttons and links have text labels or an aria-label, and icons are never the only clue.</li>
-  <li>After your first visit, most lessons and tools work offline. AI features, lesson videos, sign-in, progress sync and the leaderboard need internet, and the Python playground needs to download once before it can work offline.</li>
+  <li>Light and dark themes that follow your device setting; body and label colours were checked against AA contrast ratios in both themes, and pale placeholder text was darkened.</li>
+  <li>One "skip to content" link per screen, one main landmark, headings in order on the main screens, and a different page title for each screen.</li>
+  <li>Keyboard use on the main screens: lesson, project and search cards can be opened with Enter or Space, flashcards flip from the keyboard, navigation marks the current screen, and keyboard focus is shown with a visible ring.</li>
+  <li>Buttons and links have text labels or an aria-label; form fields on the main screens have labels; meaningful images have alt text and decorative ones are hidden from assistive technology.</li>
+  <li>Reduced motion: if your device asks for reduced motion, page fades, floating and background animation, confetti and smooth scrolling are switched off and content is shown immediately.</li>
+  <li>Touch targets: main navigation and most icon buttons are at least 40–44px; some dense lab toolbars keep smaller buttons with an enlarged invisible hit area on touch screens.</li>
+  <li>Loading screens announce themselves and show a skeleton instead of a blank page; long AI generation (project, build and Python project makers, practical file) shows progress and can be cancelled.</li>
+  <li>Text scales with your browser or system font-size setting; after your first visit, most lessons and tools work offline. AI features, lesson videos, sign-in, progress sync and the leaderboard need internet, and the Python playground needs to download once before it can work offline.</li>
 </ul>
 
-<h2>Known gaps</h2>
+<h2>Known limits</h2>
 <ul>
-  <li>The 3-D studio, the robot arena and the circuit canvas are drawn on a canvas and need sight and a pointer or touch. Their results (status, serial output, measurements, checklists) are written in text beside them, but the drawing itself has no screen-reader equivalent yet.</li>
-  <li>Some labels and figures are small; use your browser or system zoom.</li>
-  <li>Diagrams have captions but not yet a full text description of every figure.</li>
-  <li>The app has not been tested end to end with a screen reader.</li>
+  <li>The circuit canvas, 3-D design studio, robot arena and mechanism diagrams are drawn on canvas/WebGL and need sight and a pointer or touch for the drawing itself. Status, serial output, measurements and checklists beside them are written in text, but there is no full screen-reader equivalent of the canvas yet, and some lab controls are small and dense.</li>
+  <li>Lesson diagrams have captions and labels, but not yet a full text description of every figure.</li>
+  <li>Lesson videos play through YouTube; whether a video has captions, and how accurate they are, depends on the video's creator and YouTube's automatic captions — RoboCraft cannot guarantee them.</li>
+  <li>AI-generated text, code explanations and read-aloud audio can contain mistakes; the read-aloud voice depends on your device.</li>
+  <li>Some labels and figures are small; use your browser or system zoom. The app has not been tested end to end with a screen reader, and heading order inside some lesson and lab panels is still being tidied.</li>
 </ul>
 
 <h2>Tell us about a problem</h2>
-<p>If something is hard to use, please tell us through the <b>Report</b> button inside the app (Settings → Report a problem) or through the <a href="./contact.html">contact page</a>. Say which screen you were on and what happened; we will reply and fix what we can.</p>
+<p>If something is hard to use, email <a href="mailto:aryansonkar243@gmail.com">aryansonkar243@gmail.com</a>, use the <b>Report</b> button inside the app (Settings → Report a problem), or use the <a href="./contact.html">contact page</a>. Say which screen you were on and what happened; we will reply and fix what we can.</p>
 <nav class="nav"><a href="./">RoboCraft</a> · <a href="./about.html">About</a> · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./accessibility.html">Accessibility</a> · <a href="./contact.html">Contact</a> · <a href="./security.html">Security</a></nav>
 <p class="muted" style="margin-top:8px">© 2026 Aryan · RoboCraft is made &amp; licensed by Aryan · All rights reserved</p>
 </main>

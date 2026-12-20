@@ -23,7 +23,7 @@ export default function WeeklyChallenge() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 space-y-4">
       <button onClick={() => navigate('/')} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-cyan-400 transition-colors">
         <ArrowLeft className="w-3.5 h-3.5" /> Home
       </button>

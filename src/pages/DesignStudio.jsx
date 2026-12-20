@@ -245,6 +245,7 @@ export default function DesignStudio() {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col bg-background" style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}>
+      <h1 className="sr-only">3D Design Studio</h1>
       {/* top bar */}
       <div className="glass-strong border-b border-border flex items-center gap-1 px-2 py-1.5">
         <button onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))} className="p-1 text-muted-foreground"><ChevronLeft className="w-5 h-5" /></button>
@@ -285,7 +286,7 @@ export default function DesignStudio() {
           {one?.type === 'group' && <IconBtn onClick={doUngroup} title="Ungroup"><Ungroup className="w-4 h-4" /></IconBtn>}
           <IconBtn onClick={remove} title="Delete"><Trash2 className="w-4 h-4 text-red-400" /></IconBtn>
         </>}
-        <select value={snap} onChange={(e) => setSnap(Number(e.target.value))} className="ml-auto text-[11px] bg-transparent glass rounded-lg px-1.5 py-1">
+        <select aria-label="Snap size in millimetres" value={snap} onChange={(e) => setSnap(Number(e.target.value))} className="ml-auto text-[11px] bg-transparent glass rounded-lg px-1.5 py-1">
           {[0.5, 1, 2, 5, 10].map(s => <option key={s} value={s}>Snap {s} mm</option>)}
         </select>
       </div>
@@ -475,7 +476,7 @@ export default function DesignStudio() {
 }
 
 function IconBtn({ children, ...p }) {
-  return <button {...p} className="p-1.5 rounded-lg glass text-cyan-400 disabled:opacity-30 shrink-0">{children}</button>;
+  return <button {...p} aria-label={p.title} className="p-1.5 rounded-lg glass text-cyan-400 disabled:opacity-30 shrink-0 tap-target">{children}</button>;
 }
 function Seg({ active, children, ...p }) {
   return <button {...p} className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold ${active ? 'bg-cyan-500 text-white' : 'glass text-foreground'}`}>{children}</button>;

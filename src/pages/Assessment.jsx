@@ -337,7 +337,7 @@ export default function Assessment() {
 
   if (editing) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
+      <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-10">
         <button onClick={() => setEditing(null)} className="text-xs text-cyan-500 mb-3">← Back</button>
         <ProgramEditor item={editing.item} onSave={saveItem} onCancel={() => setEditing(null)} saveLabel={editing.index != null ? 'Save changes' : 'Add to practice draft'} />
       </div>
@@ -345,7 +345,7 @@ export default function Assessment() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-10">
       <div className="flex items-center gap-2 mb-1">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-cyan-500" /> Internal Assessment</h1>

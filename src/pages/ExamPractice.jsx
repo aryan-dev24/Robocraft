@@ -306,7 +306,7 @@ function ExamPracticeInner() {
   if (!pattern) return null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
       <div className="flex items-center gap-2 mb-4">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-amber-500" /> Exam Practice</h1>

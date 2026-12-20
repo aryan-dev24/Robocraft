@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { keyActivate } from '@/lib/keyActivate';
 import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -26,7 +27,7 @@ export default function Learn() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-    <div className="max-w-5xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-5xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4">
       <div className="animate-slide-up">
         <h1 className="text-2xl font-bold gradient-text">Learn</h1>
         <p className="text-sm text-muted-foreground">{formatClass(selectedClass)} curriculum • {subjects.length} subjects</p>
@@ -58,7 +59,7 @@ export default function Learn() {
                 <Icon className="w-6 h-6" style={{ color: subject.color }} />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="font-bold text-sm">{subject.name}</h3>
+                <h2 className="font-bold text-sm">{subject.name}</h2>
                 <p className="text-xs text-muted-foreground">
                   {engineering
                     ? `${engMastery.mastery}% mastered • ${engMastery.mastered} mastered · ${engMastery.weak} weak`
@@ -100,9 +101,10 @@ export default function Learn() {
                   const isCompleted = progress.completedLessons.includes(lesson.id);
                   const isBookmarked = progress.bookmarks.includes(lesson.id);
                   return (
-                    <div
+                    <div role="button" tabIndex={0} aria-label={`Open lesson: ${lesson.title}${isCompleted ? ' (completed)' : ''}`}
                       key={lesson.id}
                       onClick={() => navigate(`/lesson/${lesson.id}`)}
+                      onKeyDown={keyActivate(() => navigate(`/lesson/${lesson.id}`))}
                       className="flex items-center gap-3 p-3 hover:bg-cyan-500/5 cursor-pointer transition-colors group animate-fade-in"
                       style={{ animationDelay: `${lIdx * 0.03}s` }}
                     >
@@ -114,9 +116,9 @@ export default function Learn() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className={`text-sm font-medium group-hover:text-cyan-400 transition-colors ${isCompleted ? 'text-green-400/80' : ''}`}>
+                        <h3 className={`text-sm font-medium group-hover:text-cyan-400 transition-colors ${isCompleted ? 'text-green-400/80' : ''}`}>
                           {lesson.title}
-                        </h4>
+                        </h3>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                             <Clock className="w-3 h-3" /> {lesson.readingTime} min

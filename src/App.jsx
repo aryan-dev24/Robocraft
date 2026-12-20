@@ -59,14 +59,38 @@ const PythonCourse = lazyRetry(() => import('@/pages/PythonCourse'));
 const About = lazyRetry(() => import('@/pages/About'));
 const Landing = lazyRetry(() => import('@/pages/Landing'));
 import CreatorToast from '@/components/CreatorToast';
+import { titleForPath } from '@/lib/routeTitles';
+import { MotionConfig } from 'framer-motion';
 
+// Meaningful loading state for lazy routes: a labelled status plus a
+// skeleton shaped like a page, never a blank pale screen.
 function PageLoading() {
   return (
-    <div className="flex items-center justify-center py-24">
-      <div className="w-8 h-8 border-4 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin"></div>
+    <div role="status" aria-label="Loading page" className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-10 space-y-4">
+      <div className="flex items-center gap-3">
+        <div aria-hidden="true" className="w-6 h-6 border-[3px] border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin shrink-0"></div>
+        <p className="text-sm font-medium text-muted-foreground">Loading…</p>
+      </div>
+      <div aria-hidden="true" className="space-y-3">
+        <div className="h-7 w-2/5 rounded-lg bg-muted animate-pulse" />
+        <div className="h-4 w-4/5 rounded bg-muted animate-pulse" />
+        <div className="h-28 rounded-2xl bg-muted animate-pulse" />
+        <div className="h-28 rounded-2xl bg-muted animate-pulse" />
+      </div>
     </div>
   );
 }
+
+// Standalone screens (outside Layout) still get the one main landmark the
+// skip link points at.
+const Standalone = ({ children }) => <main id="main" tabIndex={-1} className="outline-none">{children}</main>;
+// One skip link per screen; activating it moves focus into the content.
+const SkipLink = () => (
+  <a href="#main" className="skip-link" onClick={(e) => {
+    const el = document.getElementById('main');
+    if (el) { e.preventDefault(); el.focus({ preventScroll: false }); el.scrollIntoView(); }
+  }}>Skip to content</a>
+);
 
 // First-time visitor at "/": no guest session, class choice, saved progress or
 // landing entry yet -> public landing. Mirrors isFirstVisit() in pages/Landing
@@ -83,6 +107,7 @@ const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, isAuthenticated } = useAuth();
   const { badgePopup, setBadgePopup, levelPopup, setLevelPopup, selectedClass } = useApp();
   const { pathname } = useLocation();
+  useEffect(() => { document.title = titleForPath(pathname); }, [pathname]);
   const pro = isPro(selectedClass);
   // Pro mode: no full-screen celebrations, just a quiet note.
   useEffect(() => {
@@ -105,8 +130,9 @@ const AuthenticatedApp = () => {
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      <div role="status" aria-label="Loading RoboCraft" className="fixed inset-0 flex flex-col items-center justify-center gap-3">
+        <div aria-hidden="true" className="w-8 h-8 border-4 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin"></div>
+        <p className="text-sm font-medium text-muted-foreground">Loading RoboCraft…</p>
       </div>
     );
   }
@@ -122,16 +148,22 @@ const AuthenticatedApp = () => {
 
   if (pathname === '/' && !isAuthenticated && isFirstVisit()) {
     return (
-      <Suspense fallback={<PageLoading />}>
-        <Landing />
-      </Suspense>
+      <>
+        <SkipLink />
+        <Standalone>
+          <Suspense fallback={<PageLoading />}>
+            <Landing />
+          </Suspense>
+        </Standalone>
+      </>
     );
   }
 
   return (
     <div className="relative">
+      <SkipLink />
       {offline && (
-        <div className="fixed top-0 inset-x-0 z-[100] bg-amber-500 text-black text-[11px] font-medium text-center py-1" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 4px)' }}>
+        <div role="status" className="fixed top-0 inset-x-0 z-[100] bg-amber-500 text-black text-[11px] font-medium text-center py-1" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 4px)' }}>
           You're offline — lessons, quizzes and the lab still work. AI features need internet.
         </div>
       )}
@@ -139,15 +171,15 @@ const AuthenticatedApp = () => {
       <ErrorBoundary resetKey={location.pathname}>
       <Suspense fallback={<PageLoading />}>
       <Routes>
-        <Route path="/splash" element={<Splash />} />
-        <Route path="/robot-quiz" element={<RobotQuiz />} />
-        <Route path="/creator" element={<About />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/class-selection" element={<ClassSelection />} />
+        <Route path="/splash" element={<Standalone><Splash /></Standalone>} />
+        <Route path="/robot-quiz" element={<Standalone><RobotQuiz /></Standalone>} />
+        <Route path="/creator" element={<Standalone><About /></Standalone>} />
+        <Route path="/about" element={<Standalone><About /></Standalone>} />
+        <Route path="/login" element={<Standalone><Login /></Standalone>} />
+        <Route path="/register" element={<Standalone><Register /></Standalone>} />
+        <Route path="/forgot-password" element={<Standalone><ForgotPassword /></Standalone>} />
+        <Route path="/reset-password" element={<Standalone><ResetPassword /></Standalone>} />
+        <Route path="/class-selection" element={<Standalone><ClassSelection /></Standalone>} />
 
         <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/splash" replace />} />}>
           <Route path="/python-course" element={<PythonCourse />} />
@@ -186,7 +218,7 @@ const AuthenticatedApp = () => {
           </Route>
         </Route>
 
-        <Route path="*" element={<PageNotFound />} />
+        <Route path="*" element={<Standalone><PageNotFound /></Standalone>} />
       </Routes>
       </Suspense>
       </ErrorBoundary>
@@ -205,7 +237,7 @@ function App() {
         <QueryClientProvider client={queryClientInstance}>
           <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
             <ScrollToTop />
-            <AuthenticatedApp />
+            <MotionConfig reducedMotion="user"><AuthenticatedApp /></MotionConfig>
           </Router>
           <Toaster />
         </QueryClientProvider>

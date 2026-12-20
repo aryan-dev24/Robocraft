@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { keyActivate } from '@/lib/keyActivate';
 import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
@@ -20,7 +21,7 @@ export default function SearchPage() {
   const subjectColors = { Robotics: '#00D2FF', 'Python Programming': '#4ADE80', 'Artificial Intelligence': '#A78BFA', 'Computing Fundamentals': '#F59E0B', 'Mechanical Systems': '#F97316', Computing: '#F59E0B', Microcontrollers: '#22D3EE', 'Electrical & Control Systems': '#EAB308', Applications: '#EC4899' };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
       <div className="animate-slide-up">
         <h1 className="text-2xl font-bold gradient-text">Search</h1>
         <p className="text-sm text-muted-foreground">Searching within {formatClass(selectedClass)} curriculum</p>
@@ -29,7 +30,7 @@ export default function SearchPage() {
       {/* Search input */}
       <div className="relative animate-slide-up" style={{ animationDelay: '0.05s' }}>
         <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-        <input
+        <input aria-label="Search lessons and projects"
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
@@ -48,9 +49,10 @@ export default function SearchPage() {
               <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Lessons ({results.lessons.length})</h2>
               <div className="space-y-2">
                 {results.lessons.map(lesson => (
-                  <div
+                  <div role="button" tabIndex={0} aria-label={`Open lesson: ${lesson.title}`}
                     key={lesson.id}
                     onClick={() => navigate(`/lesson/${lesson.id}`)}
+                    onKeyDown={keyActivate(() => navigate(`/lesson/${lesson.id}`))}
                     className="glass-strong rounded-xl p-3 cursor-pointer hover:neon-glow transition-all flex items-center gap-3 group"
                   >
                     <div className="flex-1 min-w-0">
@@ -75,9 +77,10 @@ export default function SearchPage() {
               <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Projects ({results.projects.length})</h2>
               <div className="space-y-2">
                 {results.projects.map(project => (
-                  <div
+                  <div role="button" tabIndex={0} aria-label={`Open project: ${project.title}`}
                     key={project.id}
                     onClick={() => navigate(`/project/${project.id}`)}
+                    onKeyDown={keyActivate(() => navigate(`/project/${project.id}`))}
                     className="glass-strong rounded-xl p-3 cursor-pointer hover:neon-glow transition-all flex items-center gap-3 group"
                   >
                     <div className="w-10 h-10 rounded-lg bg-cyan-500/15 flex items-center justify-center flex-shrink-0">
@@ -97,7 +100,7 @@ export default function SearchPage() {
           {/* No results */}
           {results.lessons.length === 0 && results.projects.length === 0 && (
             <div className="text-center py-12 animate-fade-in">
-              <SearchIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+              <SearchIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">No results found for "{query}"</p>
               <p className="text-xs text-muted-foreground mt-1">Try different keywords or check spelling</p>
             </div>

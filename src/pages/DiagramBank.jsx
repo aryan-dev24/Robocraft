@@ -25,7 +25,7 @@ export default function DiagramBank() {
   const lessons = getAllLessons(selectedClass);
   const entries = Object.entries(DIAGRAMS).filter(([, d]) => topic === 'All' || d.topic === topic);
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
       <div className="flex items-center gap-2 mb-2">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Shapes className="w-5 h-5 text-purple-500" /> Diagram Bank</h1>

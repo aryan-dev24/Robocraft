@@ -36,7 +36,7 @@ export default function EngineeringChallenges() {
   const areas = [...new Set(ENGINEERING_CHALLENGES.map(c => c.area))];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 space-y-4">
       <div className="animate-slide-up">
         <div className="flex items-center gap-2 mb-1">
           <Wrench className="w-5 h-5 text-cyan-400" />

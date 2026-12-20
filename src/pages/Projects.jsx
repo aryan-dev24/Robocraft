@@ -1,4 +1,5 @@
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { keyActivate } from '@/lib/keyActivate';
 import React, { useState, useCallback, useEffect } from 'react';
 import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -78,7 +79,7 @@ export default function Projects() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-    <div className="max-w-5xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-5xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4">
       <div className="animate-slide-up">
         <h1 className="text-2xl font-bold gradient-text">Projects</h1>
         <p className="text-sm text-muted-foreground">{aiEnabled ? 'Search any robotics project • AI generates instantly' : 'Search the project library'} • {formatClass(selectedClass)}</p>
@@ -93,7 +94,7 @@ export default function Projects() {
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 flex items-center justify-center mx-auto mb-4 animate-pulse-glow">
             <Bot className="w-8 h-8 text-cyan-400 animate-pulse" />
           </div>
-          <h3 className="font-bold text-sm gradient-text mb-2">AI is designing your project...</h3>
+          <h2 className="font-bold text-sm gradient-text mb-2">AI is designing your project...</h2>
           <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
             <Loader2 className="w-3 h-3 animate-spin" />
             <span>{['Selecting components', 'Designing the circuit', 'Writing the code', 'Creating the build guide'][Math.min(3, Math.floor(secs / 6))]}</span>
@@ -127,9 +128,10 @@ export default function Projects() {
       {!loading && (
         <div className="grid gap-4 sm:grid-cols-2">
           {filtered.map((project, idx) => (
-            <div
+            <div role="button" tabIndex={0} aria-label={`Open project: ${project.title}`}
               key={project.id}
               onClick={() => navigate(`/project/${project.id}`)}
+              onKeyDown={keyActivate(() => navigate(`/project/${project.id}`))}
               className="glass-strong rounded-2xl p-5 cursor-pointer hover:scale-[1.02] hover:neon-glow transition-all group animate-slide-up"
               style={{ animationDelay: `${idx * 0.06}s` }}
             >
@@ -141,7 +143,7 @@ export default function Projects() {
                   {project.difficulty}
                 </span>
               </div>
-              <h3 className="font-bold text-sm group-hover:text-cyan-400 transition-colors mb-1">{project.title}</h3>
+              <h2 className="font-bold text-sm group-hover:text-cyan-400 transition-colors mb-1">{project.title}</h2>
               <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{project.description}</p>
               <div className="flex items-center gap-2 text-[10px]">
                 <span className="glass px-2 py-1 rounded-full text-cyan-400 flex items-center gap-1"><Clock className="w-3 h-3" /> {project.estimatedTime}</span>
@@ -160,9 +162,9 @@ export default function Projects() {
 
       {!loading && filtered.length === 0 && (
         <div className="text-center py-12">
-          <Wrench className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+          <Wrench className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground text-sm">No projects for {formatClass(selectedClass)} yet.</p>
-          <p className="text-xs text-muted-foreground/60 mt-1">{aiEnabled ? 'Try searching above — AI can generate any project!' : 'Try searching the project library above.'}</p>
+          <p className="text-xs text-muted-foreground mt-1">{aiEnabled ? 'Try searching above — AI can generate any project!' : 'Try searching the project library above.'}</p>
         </div>
       )}
     </div>

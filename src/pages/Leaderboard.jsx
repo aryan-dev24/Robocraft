@@ -122,7 +122,7 @@ export default function Leaderboard() {
   const medal = (i) => ['🥇', '🥈', '🥉'][i] || null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 pb-28 space-y-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 pb-28 space-y-4">
       <BackButton />
       <div className="flex items-center gap-3 animate-slide-up">
         <div className="w-11 h-11 rounded-2xl bg-pink-500/15 flex items-center justify-center"><Medal className="w-5 h-5 text-pink-400" /></div>

@@ -63,7 +63,7 @@ export default function Community() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 space-y-5">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5">
       <BackButton />
       <div>
         <h1 className="text-2xl font-bold gradient-text">Robot Gallery</h1>
@@ -87,7 +87,7 @@ export default function Community() {
               <input type="file" accept="image/*" onChange={e => pick(e.target.files?.[0])} className="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:glass file:text-xs" />
             </label>
             {photo && <img src={photo} alt="Your robot, ready to send" className="w-full max-h-72 object-contain rounded-xl bg-black/20" />}
-            <textarea value={caption} onChange={e => setCaption(e.target.value.slice(0, MAX_CHARS))} rows={2} placeholder="What did you build? (short)"
+            <textarea aria-label="Caption for your robot photo" value={caption} onChange={e => setCaption(e.target.value.slice(0, MAX_CHARS))} rows={2} placeholder="What did you build? (short)"
               className="w-full glass rounded-xl px-3 py-2 text-sm outline-none border border-border" />
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">{caption.length}/{MAX_CHARS}</span>
@@ -103,7 +103,7 @@ export default function Community() {
               <p className="font-bold text-sm">Your posts</p>
               {mine.map(p => (
                 <div key={p.id} className="glass rounded-xl p-3 flex items-center gap-3">
-                  <img src={p.image} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                  <img src={p.image} alt={p.caption ? `Your robot photo: ${p.caption}` : 'Your robot photo'} className="w-14 h-14 rounded-lg object-cover" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs truncate">{p.caption || 'No caption'}</p>
                     <p className={`text-[11px] font-semibold ${p.status === 'approved' ? 'text-green-500' : 'text-amber-500'}`}>{p.status === 'approved' ? 'Shown in the gallery' : 'Waiting for approval'}</p>

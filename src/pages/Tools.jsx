@@ -43,7 +43,7 @@ function Out({ label, value, unit, strong }) {
 function Tool({ title, desc, children, open, onToggle }) {
   return (
     <div className="glass-strong rounded-2xl">
-      <button aria-label="Collapse" onClick={onToggle} className="w-full flex items-center gap-2 p-4 text-left">
+      <button aria-expanded={open} onClick={onToggle} className="w-full flex items-center gap-2 p-4 text-left">
         <div className="flex-1"><p className="text-sm font-bold">{title}</p><p className="text-[11px] text-muted-foreground">{desc}</p></div>
         {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
       </button>
@@ -147,9 +147,9 @@ function BudgetTool() {
   return (<>
     {rows.map(([n, v, i], k) => (
       <div key={k} className="flex gap-1.5 items-center">
-        <input value={n} onChange={e => upd(k, 0, e.target.value)} className="flex-1 min-w-0 rounded-lg bg-background/60 border border-border px-2 py-1.5 text-sm" />
-        <input type="number" value={v} onChange={e => upd(k, 1, e.target.value)} className="w-14 rounded-lg bg-background/60 border border-border px-1.5 py-1.5 text-sm text-right" /><span className="text-[10px]">V</span>
-        <input type="number" value={i} onChange={e => upd(k, 2, e.target.value)} className="w-14 rounded-lg bg-background/60 border border-border px-1.5 py-1.5 text-sm text-right" /><span className="text-[10px]">A</span>
+        <input aria-label="Component name" value={n} onChange={e => upd(k, 0, e.target.value)} className="flex-1 min-w-0 rounded-lg bg-background/60 border border-border px-2 py-1.5 text-sm" />
+        <input aria-label="Voltage in volts" type="number" value={v} onChange={e => upd(k, 1, e.target.value)} className="w-14 rounded-lg bg-background/60 border border-border px-1.5 py-1.5 text-sm text-right" /><span className="text-[10px]">V</span>
+        <input aria-label="Current in amps" type="number" value={i} onChange={e => upd(k, 2, e.target.value)} className="w-14 rounded-lg bg-background/60 border border-border px-1.5 py-1.5 text-sm text-right" /><span className="text-[10px]">A</span>
         <button onClick={() => setRows(rows.filter((_, x) => x !== k))} aria-label="Remove"><Trash2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
       </div>
     ))}
@@ -217,8 +217,8 @@ function BaseTool() {
   const ok = Number.isFinite(v) && String(txt).trim() !== '';
   return (<>
     <div className="flex gap-2">
-      <input value={txt} onChange={e => setTxt(e.target.value)} className="flex-1 rounded-lg bg-background/60 border border-border px-2 py-1.5 text-sm font-mono" />
-      <select value={base} onChange={e => setBase(Number(e.target.value))} className="rounded-lg bg-background/60 border border-border px-2 text-sm">
+      <input aria-label="Number to convert" value={txt} onChange={e => setTxt(e.target.value)} className="flex-1 rounded-lg bg-background/60 border border-border px-2 py-1.5 text-sm font-mono" />
+      <select aria-label="Number base" value={base} onChange={e => setBase(Number(e.target.value))} className="rounded-lg bg-background/60 border border-border px-2 text-sm">
         {[[2, 'Binary'], [8, 'Octal'], [10, 'Decimal'], [16, 'Hex']].map(([b, n]) => <option key={b} value={b}>{n}</option>)}
       </select>
     </div>
@@ -281,7 +281,7 @@ const TOOLS = [
 export default function Tools() {
   const [open, setOpen] = useState('arm');
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
       <div className="flex items-center gap-2 mb-1">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Calculator className="w-5 h-5 text-cyan-500" /> Engineering Tools</h1>

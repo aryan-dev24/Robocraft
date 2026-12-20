@@ -113,12 +113,12 @@ export function checkRuns(code, input) {
  * Designs a project from a description. Never throws.
  * Resolves { project, note, blocked? }.
  */
-export async function makeProject(request, cls) {
+export async function makeProject(request, cls, { signal } = {}) {
   const text = String(request || '').trim().slice(0, 240);
   let previous = null, note = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await backend.integrations.Core.InvokeLLM({ user_input: text, prompt: prompt(text, cls, previous), response_json_schema: SCHEMA });
+      const res = await backend.integrations.Core.InvokeLLM({ signal, user_input: text, prompt: prompt(text, cls, previous), response_json_schema: SCHEMA });
       if (!res || typeof res !== 'object') throw new Error('empty');
       if (res.__blocked) return { blocked: true, note: asText(res.response || res.text) };
       const code = asText(res.code).replace(/^\s*```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim() + '\n';
@@ -143,6 +143,7 @@ export async function makeProject(request, cls) {
         note: '',
       };
     } catch (e) {
+      if (e?.name === 'AbortError' || signal?.aborted) return { cancelled: true, note: 'Cancelled — no project was made.' };
       if (e && (e.status === 0 || e.status === 429 || e.status === 401)) { note = e.message || ''; break; }
     }
   }

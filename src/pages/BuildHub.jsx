@@ -40,7 +40,7 @@ function StudioTile({ icon: Icon, color, kicker, title, blurb, cta, onOpen, chil
         </div>
       </button>
       {children}
-      <button aria-label="Add" onClick={onOpen} className="w-full py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5" style={{ background: `linear-gradient(90deg, ${fillDeep}, ${fill})` }}>
+      <button onClick={onOpen} className="w-full py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5" style={{ background: `linear-gradient(90deg, ${fillDeep}, ${fill})` }}>
         <Plus className="w-4 h-4" /> {cta}
       </button>
     </div>
@@ -84,7 +84,7 @@ export default function BuildHub() {
     .map(p => ({ id: p.id, name: p.title, when: ago(p.when || Date.now()) })), []);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-10">
       <h1 className="text-xl font-bold">Build</h1>
       <p className="text-xs text-muted-foreground mb-4">Three workspaces: wire a circuit in 2-D, model a part in 3-D, or have Python projects made and explained for you. Everything runs inside the app.</p>
 

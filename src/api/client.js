@@ -177,7 +177,7 @@ function writeAiCache(key, result) {
   } catch { /* storage full or blocked: skip caching */ }
 }
 
-async function invokeLLM({ prompt, response_json_schema, user_input } = {}) {
+async function invokeLLM({ prompt, response_json_schema, user_input, signal } = {}) {
   if (!aiEnabled) return unavailable('AI features');
   const cacheKey = user_input ? null : hashOf(JSON.stringify([prompt, response_json_schema || null]));
   if (cacheKey) {
@@ -188,10 +188,12 @@ async function invokeLLM({ prompt, response_json_schema, user_input } = {}) {
   try {
     res = await fetch(aiServerUrl.replace(/\/$/, '') + '/ai', {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, schema: response_json_schema || null, user_input: user_input || '' }),
     });
-  } catch {
+  } catch (e) {
+    if (e?.name === 'AbortError' || signal?.aborted) throw e; // user cancelled
     throw Object.assign(new Error('No internet connection. AI needs internet.'), { status: 0 });
   }
   const data = await res.json().catch(() => ({}));

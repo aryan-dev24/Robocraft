@@ -51,7 +51,7 @@ function HelpMeBuildInner({ components, wires, code, status }) {
             ))}
           </div>
           <div className="flex gap-1.5 mb-2">
-            <input value={input} onChange={e => setInput(e.target.value)}
+            <input aria-label="Ask for building help" value={input} onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { ask(input); setInput(''); } }}
               placeholder="Ask anything…"
               className="flex-1 glass rounded-lg px-2 py-1.5 text-[11px] outline-none border border-border focus:border-cyan-500/40" />

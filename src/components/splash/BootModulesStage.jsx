@@ -55,7 +55,7 @@ export default function BootModulesStage({ onDone }) {
                   ) : (
                     <div className="w-4 h-4 rounded-full border border-muted-foreground/20 flex-shrink-0" />
                   )}
-                  <span className={`text-[11px] ${isDone ? 'text-foreground/80' : isActive ? 'text-cyan-400' : 'text-muted-foreground/40'}`}>
+                  <span className={`text-[11px] ${isDone ? 'text-foreground/80' : isActive ? 'text-cyan-400' : 'text-muted-foreground'}`}>
                     {mod}
                   </span>
                 </div>

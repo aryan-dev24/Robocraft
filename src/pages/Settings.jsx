@@ -204,7 +204,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between animate-slide-up">
         <button onClick={() => navigate('/')} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-cyan-400 transition-colors">
@@ -221,7 +221,7 @@ export default function Settings() {
           {user?.full_name?.[0]?.toUpperCase() || 'G'}
         </div>
         <div className="flex-1">
-          <h3 className="font-bold text-sm">{user?.full_name || (isGuest ? 'Guest User' : 'User')}</h3>
+          <h2 className="font-bold text-sm">{user?.full_name || (isGuest ? 'Guest User' : 'User')}</h2>
           <p className="text-xs text-muted-foreground">{user?.email || 'Not signed in'}</p>
           {isGuest && <span className="text-[10px] text-amber-600 dark:text-yellow-400 mt-1 inline-block">Guest mode • Progress saved locally</span>}
         </div>
@@ -234,7 +234,7 @@ export default function Settings() {
             {theme === 'dark' ? <Moon className="w-5 h-5 text-cyan-400" /> : <Sun className="w-5 h-5 text-cyan-400" />}
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-sm">Appearance</h3>
+            <h2 className="font-bold text-sm">Appearance</h2>
             <p className="text-xs text-muted-foreground">Choose how RoboCraft looks</p>
           </div>
         </div>
@@ -261,7 +261,7 @@ export default function Settings() {
             <Bell className="w-5 h-5 text-orange-400" />
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-sm">Daily Study Reminder</h3>
+            <h2 className="font-bold text-sm">Daily Study Reminder</h2>
             <p className="text-xs text-muted-foreground">{remindersAreNative ? 'A phone notification to keep your streak' : 'Shows a streak reminder on Home (phone notifications in the Android app)'}</p>
           </div>
           <button role="switch" aria-checked={reminder.enabled} aria-label="Daily study reminder"
@@ -273,7 +273,7 @@ export default function Settings() {
         {reminder.enabled && (
           <label className="mt-3 flex items-center justify-between glass rounded-xl px-3 py-2 text-sm">
             <span className="text-muted-foreground text-xs">Remind me at</span>
-            <input type="time" value={reminder.time} onChange={e => e.target.value && updateReminder({ time: e.target.value })}
+            <input aria-label="Daily reminder time" type="time" value={reminder.time} onChange={e => e.target.value && updateReminder({ time: e.target.value })}
               className="bg-transparent font-bold text-cyan-400 outline-none" />
           </label>
         )}
@@ -281,7 +281,7 @@ export default function Settings() {
 
       {/* Display style */}
       <div className="glass-strong rounded-2xl p-4 animate-slide-up">
-        <h3 className="font-bold text-sm">Display style</h3>
+        <h2 className="font-bold text-sm">Display style</h2>
         <p className="text-xs text-muted-foreground mb-3">For {formatClass(selectedClass)}. Pro is calmer and exam-focused; Fun adds games, confetti and rewards.</p>
         <div className="grid grid-cols-2 gap-2">
           {[['fun', 'Fun', 'Games, coins, story map', Gamepad2], ['pro', 'Pro', 'Numericals, tools, tracker', Briefcase]].map(([id, label, sub, Icon]) => (
@@ -301,7 +301,7 @@ export default function Settings() {
           <ShoppingBag className="w-5 h-5 text-yellow-400" />
         </div>
         <div className="flex-1 text-left">
-          <h3 className="font-bold text-sm">Reward Shop</h3>
+          <h2 className="font-bold text-sm">Reward Shop</h2>
           <p className="text-xs text-muted-foreground">Avatars, colour themes, frames and mystery boxes</p>
         </div>
         <span className="text-xs text-cyan-400">Open ›</span>
@@ -317,7 +317,7 @@ export default function Settings() {
             <GraduationCap className="w-5 h-5 text-cyan-400" />
           </div>
           <div className="flex-1 text-left">
-            <h3 className="font-bold text-sm">Change Class</h3>
+            <h2 className="font-bold text-sm">Change Class</h2>
             <p className="text-xs text-muted-foreground">Currently: {formatClass(selectedClass) || 'None'}</p>
           </div>
           <span className="text-xs text-cyan-400">{changingClass ? 'Cancel' : 'Change'}</span>
@@ -338,7 +338,7 @@ export default function Settings() {
                   {cls.icon}
                 </div>
                 <div className="flex-1 text-left">
-                  <h4 className="text-sm font-medium" style={{ color: cls.color }}>{cls.name}</h4>
+                  <h3 className="text-sm font-medium" style={{ color: cls.color }}>{cls.name}</h3>
                   <p className="text-[10px] text-muted-foreground">{cls.desc} · {lessonsForClass(cls.id)} lessons · {topicsForClass(cls.id)} topics</p>
                 </div>
                 {selectedClass === cls.id && <Check className="w-4 h-4 text-cyan-400" />}
@@ -347,7 +347,7 @@ export default function Settings() {
             <button onClick={() => navigate('/python-course')} className="w-full flex items-center gap-3 p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10">
               <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xl bg-emerald-500/15">🐍</div>
               <div className="flex-1 text-left">
-                <h4 className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Learn Python</h4>
+                <h3 className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Learn Python</h3>
                 <p className="text-[10px] text-muted-foreground">Beginner to advanced course with Hindi videos, for every class</p>
               </div>
               <span className="text-emerald-500">→</span>
@@ -363,7 +363,7 @@ export default function Settings() {
             <Cpu className="w-5 h-5 text-cyan-400" />
           </div>
           <div>
-            <h3 className="font-bold text-sm">About RoboCraft</h3>
+            <h2 className="font-bold text-sm">About RoboCraft</h2>
             <p className="text-xs text-muted-foreground">Version {import.meta.env.VITE_APP_VERSION || '1.0.0'}</p>
           </div>
         </div>
@@ -389,7 +389,7 @@ export default function Settings() {
 
       {/* Export / import progress */}
       <div className="glass-strong rounded-2xl p-5 animate-slide-up" style={{ animationDelay: '0.21s' }}>
-        <h3 className="font-bold text-sm">Your progress file</h3>
+        <h2 className="font-bold text-sm">Your progress file</h2>
         <p className="text-xs text-muted-foreground mt-1 mb-3">Download your progress as a JSON file to back it up or move it to another device. Importing replaces the progress saved on this device — you will be asked to confirm first.</p>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={exportProgress} className="py-3 rounded-xl glass text-sm font-bold flex items-center justify-center gap-2 hover:text-cyan-500">
@@ -426,7 +426,7 @@ export default function Settings() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirm import">
           <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setPendingImport(null)} />
           <div className="relative glass-strong rounded-3xl p-6 max-w-sm w-full animate-scale-in">
-            <h3 className="font-bold text-lg text-center mb-2">Replace progress on this device?</h3>
+            <h2 className="font-bold text-lg text-center mb-2">Replace progress on this device?</h2>
             <p className="text-sm text-muted-foreground text-center mb-4">
               This file contains {pendingImport.summary}. Importing will overwrite the progress
               currently saved on this device. This cannot be undone — export first if you want a backup.
@@ -444,13 +444,13 @@ export default function Settings() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setShowDeleteDialog(false)} />
           <div className="relative glass-strong rounded-3xl p-6 max-w-sm w-full animate-scale-in">
-            <button onClick={() => setShowDeleteDialog(false)} className="absolute top-3 right-3 p-1 rounded-lg text-muted-foreground hover:text-cyan-400">
+            <button aria-label="Close" onClick={() => setShowDeleteDialog(false)} className="absolute top-3 right-3 p-1 rounded-lg text-muted-foreground hover:text-cyan-400 tap-target">
               <X className="w-4 h-4" />
             </button>
             <div className="w-14 h-14 rounded-full bg-red-500/15 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-7 h-7 text-red-400" />
             </div>
-            <h3 className="font-bold text-lg text-center mb-2">{user && !isGuest ? 'Delete account?' : 'Clear guest data on this device?'}</h3>
+            <h2 className="font-bold text-lg text-center mb-2">{user && !isGuest ? 'Delete account?' : 'Clear guest data on this device?'}</h2>
             <p className="text-sm text-muted-foreground text-center mb-4">
               {user && !isGuest ? 'This permanently deletes your RoboCraft account, your synced progress, your leaderboard entry and your saved AI projects, and clears RoboCraft data on this device. Robot Gallery posts and problem reports you already sent are not deleted automatically — email us to remove those. This cannot be undone.' : 'You are a guest, so there is no account to delete. This permanently removes your progress, achievements and saved data from this device only. This cannot be undone.'}
             </p>

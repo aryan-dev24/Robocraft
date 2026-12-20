@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/reducedMotion';
 
 export default function Confetti({ trigger, onComplete, count = 80 }) {
   const canvasRef = useRef(null);
@@ -7,6 +8,7 @@ export default function Confetti({ trigger, onComplete, count = 80 }) {
 
   useEffect(() => {
     if (!trigger) return;
+    if (prefersReducedMotion()) { onComplete?.(); return; } // no falling pieces for reduced-motion users
     setShow(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -73,7 +75,7 @@ export default function Confetti({ trigger, onComplete, count = 80 }) {
   if (!show) return null;
 
   return (
-    <canvas
+    <canvas aria-hidden="true"
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none z-[100]"
       style={{ width: '100vw', height: '100vh' }}

@@ -34,7 +34,7 @@ function CodeBlock({ code, filename }) {
   return (
     <div>
       <div className="flex gap-1.5 mb-2">
-        <button aria-label="Copy" onClick={handleCopy} className="flex items-center gap-1 text-[10px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
+        <button onClick={handleCopy} className="flex items-center gap-1 text-[10px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
           {copied ? <><Check className="w-3 h-3" /> Copied</> : <><Copy className="w-3 h-3" /> Copy</>}
         </button>
         <button onClick={handleDownload} className="flex items-center gap-1 text-[10px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
@@ -182,18 +182,18 @@ export default function GeneratedProjectView({ project: rawProject, onBack, onSa
       {/* Action buttons */}
       <div className="flex gap-2 mb-4 animate-slide-up">
         {!saved ? (
-          <button aria-label="Save" onClick={handleSave} disabled={saving}
+          <button onClick={handleSave} disabled={saving}
             className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 hover:neon-glow transition-all">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} {saving ? 'Saving...' : 'Save Project'}
           </button>
         ) : (
-          <button aria-label="Mark done" onClick={handleComplete}
+          <button onClick={handleComplete}
             className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${completed ? 'glass text-green-400' : 'bg-gradient-to-r from-green-500 to-emerald-600 text-white'}`}>
             <CheckCircle2 className="w-3.5 h-3.5" /> {completed ? 'Completed' : 'Mark Complete'}
           </button>
         )}
         {saved && (
-          <button aria-label="Share" onClick={handleShare} disabled={shared}
+          <button onClick={handleShare} disabled={shared}
             className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${shared ? 'glass text-cyan-400' : 'glass text-cyan-400 hover:bg-cyan-500/10'}`}>
             <Share2 className="w-3.5 h-3.5" /> {shared ? 'Shared' : 'Share'}
           </button>

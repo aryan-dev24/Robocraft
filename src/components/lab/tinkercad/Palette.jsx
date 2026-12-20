@@ -25,7 +25,7 @@ export default function Palette({ onAdd }) {
         <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">Components</h3>
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search components…"
+          <input aria-label="Search components" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search components…"
             className="w-full glass rounded-lg pl-8 pr-2 py-1.5 text-[11px] outline-none border border-border focus:border-cyan-500/40 transition-colors" />
         </div>
       </div>

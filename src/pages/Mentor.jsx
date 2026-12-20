@@ -7,7 +7,7 @@ import { aiEnabled } from '@/lib/features';
 export default function Mentor() {
   const navigate = useNavigate();
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4">
       <div className="text-center mb-4 animate-slide-up">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 flex items-center justify-center mx-auto mb-2">
           <span className="text-2xl">🤖</span>

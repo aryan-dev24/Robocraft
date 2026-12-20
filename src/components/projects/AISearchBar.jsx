@@ -50,7 +50,7 @@ export default function AISearchBar({ onSearch, onGenerate, loading }) {
             onFocus={() => { setFocused(true); setShowSuggestions(true); }}
             onBlur={() => setFocused(false)}
             placeholder="🔍 Search any robotics project... (e.g. Bluetooth Car, Smart Dustbin)"
-            className="w-full bg-transparent text-sm focus:outline-none placeholder:text-muted-foreground/60"
+            className="w-full bg-transparent text-sm focus:outline-none placeholder:text-muted-foreground"
             disabled={loading}
           />
         </form>

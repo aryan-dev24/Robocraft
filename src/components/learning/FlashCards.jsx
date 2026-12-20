@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { keyActivate } from '@/lib/keyActivate';
 import { ChevronLeft, ChevronRight, RotateCcw, Layers, Check } from 'lucide-react';
 
 export default function FlashCards({ cards, onComplete }) {
@@ -110,8 +111,9 @@ export default function FlashCards({ cards, onComplete }) {
           onMouseUp={handleEnd}
           onMouseLeave={handleEnd}
         >
-          <div
+          <div role="button" tabIndex={0} aria-pressed={flipped} aria-label={flipped ? 'Flashcard answer shown. Activate to flip back to the question' : 'Flashcard question shown. Activate to reveal the answer'}
             onClick={flip}
+            onKeyDown={keyActivate(flip)}
             className="relative w-full cursor-pointer"
             style={{
               transformStyle: 'preserve-3d',

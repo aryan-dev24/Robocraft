@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { backend } from '@/api/client';
 import { LAB_COMPONENTS, getDef } from '@/lib/lab/labComponents';
 import { makeSafeBuild, describeStep } from '@/lib/lab/safeBuild';
@@ -18,14 +18,17 @@ export default function BuildAnything({ boardType, onAddComponents, onUseGuide, 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const abortRef = useRef(null);
 
   const catalog = Object.keys(LAB_COMPONENTS).map(k => `${k} (${getDef(k).name})`).join(', ');
 
   const generate = async () => {
     if (!prompt.trim()) return;
     setLoading(true); setError(null); setResult(null);
+    const controller = new AbortController(); abortRef.current = controller;
     try {
       const res = await backend.integrations.Core.InvokeLLM({
+        signal: controller.signal,
         user_input: prompt,
         prompt: `A school student wants to build: "${prompt}".
 Available component types (use ONLY these ids): ${catalog}.
@@ -44,7 +47,8 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
       if (!safe.ok) { setError(safe.refusal); return; }
       setResult({ goal: res.goal || prompt, components: safe.types, plan: safe.plan, guide: safe.guide, notes: safe.notes });
     } catch (e) {
-      setError('Could not reach the assistant. Try "Start From Scratch" and add components manually.');
+      if (e?.name === 'AbortError' || controller.signal.aborted) setError('Cancelled — nothing was added.');
+      else setError('Could not reach the assistant. Try "Start From Scratch" and add components manually.');
     } finally { setLoading(false); }
   };
 
@@ -69,7 +73,7 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
 
         {!result && (
           <>
-            <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={3}
+            <textarea aria-label="Describe the build you want" value={prompt} onChange={e => setPrompt(e.target.value)} rows={3}
               placeholder="e.g. Build an obstacle avoiding robot"
               className="w-full glass rounded-xl p-3 text-sm outline-none resize-none border border-border focus:border-cyan-500/40 transition-colors" />
             <div className="flex flex-wrap gap-1.5 my-3">
@@ -80,10 +84,11 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
                 </button>
               ))}
             </div>
-            <button aria-label="Tools" onClick={generate} disabled={loading || !prompt.trim()}
+            <button onClick={generate} disabled={loading || !prompt.trim()}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold disabled:opacity-40 transition-all">
               {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Designing your build…</> : <><Wrench className="w-4 h-4" /> Design My Build</>}
             </button>
+            {loading && <button onClick={() => abortRef.current?.abort()} role="status" className="w-full mt-2 py-2 min-h-[40px] rounded-xl glass text-xs font-semibold text-red-400">Cancel</button>}
             {error && <p className="text-xs text-red-400 mt-3">{error}</p>}
           </>
         )}

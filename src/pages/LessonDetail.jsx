@@ -171,7 +171,7 @@ export default function LessonDetail() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-4">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-4">
       <Confetti trigger={showConfetti} onComplete={() => setShowConfetti(false)} />
 
       {/* Header */}
@@ -181,7 +181,7 @@ export default function LessonDetail() {
           <button aria-label="Share" onClick={handleShare} className="p-2 rounded-lg transition-colors text-muted-foreground hover:text-cyan-400 tap-target">
             <Share2 className="w-4 h-4" />
           </button>
-          <button onClick={() => toggleBookmark(selectedClass, lesson.id)} className={`p-2 rounded-lg transition-colors ${isBookmarked ? 'text-yellow-400' : 'text-muted-foreground hover:text-yellow-400'}`}>
+          <button onClick={() => toggleBookmark(selectedClass, lesson.id)} aria-pressed={isBookmarked} aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark this lesson'} className={`p-2 rounded-lg transition-colors tap-target ${isBookmarked ? 'text-yellow-400' : 'text-muted-foreground hover:text-yellow-400'}`}>
             <Bookmark className="w-5 h-5" fill={isBookmarked ? 'currentColor' : 'none'} />
           </button>
         </div>
@@ -216,7 +216,7 @@ export default function LessonDetail() {
       </div>
 
       {/* Chapter notes download — prominent at top */}
-      <button aria-label="Download" onClick={handleNotesDownload} disabled={notesLoading}
+      <button onClick={handleNotesDownload} disabled={notesLoading}
         className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl glass text-green-500 dark:text-green-400 text-xs font-bold mb-4 hover:bg-green-500/10 transition-colors animate-slide-up disabled:opacity-60">
         {notesLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Preparing PDF…</> : <><Download className="w-4 h-4" /> Download Chapter Notes (PDF)</>}
       </button>
@@ -359,7 +359,7 @@ export default function LessonDetail() {
       </div>
 
       {/* Complete button */}
-      <button aria-label="Mark done"
+      <button
         onClick={handleComplete}
         disabled={completed}
         className={`w-full py-3.5 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 ${

@@ -270,7 +270,7 @@ function GearsTab({ ch }) {
         {(compound ? ['a', 'b', 'c', 'd'] : ['a', 'b']).map((k, i) => (
           <label key={k} className="flex items-center justify-between glass rounded-lg px-2 py-1">
             <span>{['Driver (motor)', compound ? 'Middle — big' : 'Driven (output)', 'Middle — small', 'Output'][i]}</span>
-            <select value={z[k]} onChange={(e) => setZ({ ...z, [k]: Number(e.target.value) })} className="bg-transparent font-bold">{TEETH.map(n => <option key={n} value={n}>{n} T</option>)}</select>
+            <select aria-label={`Gear ${k + 1} teeth`} value={z[k]} onChange={(e) => setZ({ ...z, [k]: Number(e.target.value) })} className="bg-transparent font-bold">{TEETH.map(n => <option key={n} value={n}>{n} T</option>)}</select>
           </label>
         ))}
         <Slider label="Motor speed" value={rpm} min={50} max={300} step={10} unit=" rpm" onChange={setRpm} />
@@ -341,7 +341,7 @@ export default function MechanismLab() {
   const ch = (id) => ({ id, done: !!done[id], onDone: finish });
   const total = ['fourbar_wiper', 'slider_stroke', 'arm_targets', 'gears_6', 'dof_quiz'];
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-10">
       <div className="flex items-center gap-2 mb-1">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Cog className="w-5 h-5 text-cyan-500" /> Mechanism Lab</h1>

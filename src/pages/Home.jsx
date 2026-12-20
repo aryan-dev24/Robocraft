@@ -1,4 +1,5 @@
 import MadeBy from '@/components/MadeBy';
+import { keyActivate } from '@/lib/keyActivate';
 import React, { useMemo } from 'react';
 import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -90,7 +91,7 @@ export default function Home() {
   const levelOffset = levelCirc - (levelInfo.levelProgress / 100) * levelCirc;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-4 space-y-5">
+    <div className="max-w-5xl lg:max-w-6xl mx-auto px-4 py-4 space-y-5">
       {/* Hero greeting + level */}
       <div className="animate-slide-up flex items-center justify-between">
         <button onClick={() => navigate('/shop')} className="flex items-center gap-3 text-left" aria-label="Open Reward Shop">
@@ -246,15 +247,16 @@ export default function Home() {
             </div>
           </div>
           <div>
-            <h3 className="font-bold text-sm mb-1">Your Progress</h3>
+            <h2 className="font-bold text-sm mb-1">Your Progress</h2>
             <p className="text-xs text-muted-foreground">{formatClass(selectedClass)} curriculum</p>
             <p className="text-xs text-cyan-400 mt-2 font-medium">{progress.completedLessons?.length || 0} of {totalLessons} lessons done</p>
           </div>
         </div>
 
         {continueLearning && (
-          <div
+          <div role="button" tabIndex={0} aria-label={`Continue learning: ${continueLearning.title}`}
             onClick={() => navigate(`/lesson/${continueLearning.id}`)}
+            onKeyDown={keyActivate(() => navigate(`/lesson/${continueLearning.id}`))}
             className="glass-strong rounded-2xl p-5 cursor-pointer hover:neon-glow transition-all group relative overflow-hidden"
           >
             <div className="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-cyan-500/5 animate-float" />
@@ -262,7 +264,7 @@ export default function Home() {
               <Clock className="w-4 h-4 text-cyan-400" />
               <span className="text-xs font-medium text-cyan-400">CONTINUE LEARNING</span>
             </div>
-            <h3 className="font-bold text-sm mb-1 group-hover:text-cyan-400 transition-colors">{continueLearning.title}</h3>
+            <span className="block font-bold text-sm mb-1 group-hover:text-cyan-400 transition-colors">{continueLearning.title}</span>
             <p className="text-xs text-muted-foreground mb-3">{continueLearning.subject}</p>
             <div className="flex items-center justify-between">
               <span className="text-[10px] glass px-2 py-1 rounded-full text-muted-foreground">{continueLearning.difficulty}</span>
@@ -321,8 +323,9 @@ export default function Home() {
 
       {/* Today's lesson (a suggested lesson, not a challenge) */}
       {dailyChallenge && (
-        <div
+        <div role="button" tabIndex={0} aria-label={`Today's lesson: ${dailyChallenge.title}`}
           onClick={() => navigate(`/lesson/${dailyChallenge.id}`)}
+          onKeyDown={keyActivate(() => navigate(`/lesson/${dailyChallenge.id}`))}
           className="glass-strong rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:neon-glow transition-all animate-slide-up"
           style={{ animationDelay: '0.13s' }}
         >
@@ -330,7 +333,7 @@ export default function Home() {
             <Calendar className="w-6 h-6 text-orange-400" />
           </div>
           <div className="flex-1">
-            <h4 className="text-xs font-bold text-orange-400 mb-0.5">Today's lesson</h4>
+            <span className="block text-xs font-bold text-orange-400 mb-0.5">Today's lesson</span>
             <p className="text-sm font-medium">{dailyChallenge.title}</p>
             <p className="text-[10px] text-muted-foreground">{dailyChallenge.subject} • +{XP_REWARDS.LESSON_COMPLETE} XP when completed</p>
           </div>
@@ -344,7 +347,7 @@ export default function Home() {
           <Lightbulb className="w-5 h-5 text-yellow-400" />
         </div>
         <div>
-          <h4 className="text-xs font-bold text-yellow-400 mb-1">💡 DAILY ROBOTICS TIP</h4>
+          <h2 className="text-xs font-bold text-yellow-400 mb-1">💡 DAILY ROBOTICS TIP</h2>
           <p className="text-sm text-foreground/90">{dailyTip}</p>
         </div>
       </div>
@@ -403,9 +406,10 @@ export default function Home() {
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             {recommended.slice(0, 4).map(lesson => (
-              <div
+              <div role="button" tabIndex={0} aria-label={`Open lesson: ${lesson.title}`}
                 key={lesson.id}
                 onClick={() => navigate(`/lesson/${lesson.id}`)}
+                onKeyDown={keyActivate(() => navigate(`/lesson/${lesson.id}`))}
                 className="glass rounded-2xl p-4 cursor-pointer hover:scale-[1.02] transition-transform group"
               >
                 <div className="flex items-start justify-between mb-2">
@@ -414,7 +418,7 @@ export default function Home() {
                   </span>
                   <span className="text-[10px] text-muted-foreground">{lesson.difficulty}</span>
                 </div>
-                <h4 className="font-semibold text-sm group-hover:text-cyan-400 transition-colors">{lesson.title}</h4>
+                <h3 className="font-semibold text-sm group-hover:text-cyan-400 transition-colors">{lesson.title}</h3>
                 <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> {lesson.readingTime} min</p>
               </div>
             ))}
@@ -428,12 +432,13 @@ export default function Home() {
           <h2 className="font-bold mb-3 flex items-center gap-2"><Rocket className="w-4 h-4 text-cyan-400" /> Recommended Projects</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {recommendedProjects.map(project => (
-              <div
+              <div role="button" tabIndex={0} aria-label={`Open project: ${project.title}`}
                 key={project.id}
                 onClick={() => navigate(`/project/${project.id}`)}
+                onKeyDown={keyActivate(() => navigate(`/project/${project.id}`))}
                 className="glass rounded-2xl p-4 cursor-pointer hover:scale-[1.02] transition-transform group"
               >
-                <h4 className="font-semibold text-sm group-hover:text-cyan-400 transition-colors mb-1">{project.title}</h4>
+                <h3 className="font-semibold text-sm group-hover:text-cyan-400 transition-colors mb-1">{project.title}</h3>
                 <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{project.description}</p>
                 <div className="flex items-center gap-2 text-[10px]">
                   <span className="glass px-2 py-0.5 rounded-full text-cyan-400">{project.estimatedTime}</span>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import BackButton from '@/components/BackButton';
 import PythonRunner from '@/components/learning/PythonRunner';
 import { useApp } from '@/lib/AppContext';
@@ -164,6 +164,7 @@ export default function PythonProjectMaker() {
   const [tab, setTab] = useState('run');
   const [saved, setSaved] = useState(readSaved);
   const [copied, setCopied] = useState(false);
+  const abortRef = useRef(null);
 
   const analysis = useMemo(() => analyze(code), [code]);
   const edited = !!project && code.trim() !== project.code.trim();
@@ -177,8 +178,10 @@ export default function PythonProjectMaker() {
     const request = text.trim();
     if (request.length < 3 || busy) return;
     setBusy(true); setMsg(''); setNote('');
+    const controller = new AbortController(); abortRef.current = controller;
     try {
-      const out = await makeProject(request, selectedClass);
+      const out = await makeProject(request, selectedClass, { signal: controller.signal });
+      if (out.cancelled) { setMsg(out.note); return; }
       if (out.blocked) { setMsg(out.note || 'That idea cannot be built here. Try a different one.'); return; }
       showProject(out.project);
       setNote(out.note || '');
@@ -205,7 +208,7 @@ export default function PythonProjectMaker() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 pb-28 space-y-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 pb-28 space-y-4">
       <BackButton />
       <div className="flex items-center gap-3 animate-slide-up">
         <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 flex items-center justify-center"><Wand2 className="w-5 h-5 text-emerald-400" /></div>
@@ -230,6 +233,7 @@ export default function PythonProjectMaker() {
           className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-bold disabled:opacity-50">
           {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Writing and testing your program…</> : <><Sparkles className="w-4 h-4" /> Make my project</>}
         </button>
+        {busy && <button onClick={() => abortRef.current?.abort()} role="status" className="mt-2 w-full py-2 min-h-[40px] rounded-xl glass text-xs font-semibold text-red-400">Cancel</button>}
         {msg && <p className="text-xs text-red-400 mt-2">{msg}</p>}
       </div>
 
@@ -241,10 +245,10 @@ export default function PythonProjectMaker() {
             <p className="text-xs text-muted-foreground">{project.summary}</p>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar" role="tablist">
+          <div className="flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1" role="tablist" aria-label="Project views">
             {TABS.map(([id, label, Icon]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${tab === id ? 'bg-emerald-600 text-white' : 'glass text-muted-foreground'}`}>
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold ${tab === id ? 'bg-emerald-600 text-white' : 'glass text-muted-foreground'}`}>
                 <Icon className="w-3.5 h-3.5" /> {label}
               </button>
             ))}

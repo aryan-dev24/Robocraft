@@ -85,7 +85,7 @@ function SyllabusTracker({ subjects, progress, onOpen }) {
   const total = subjects.reduce((n, s) => n + s.lessons.length, 0);
   const doneN = subjects.reduce((n, s) => n + s.lessons.filter(l => done.has(l.id)).length, 0);
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-28">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-28">
       <BackButton className="mb-3" />
       <h1 className="text-xl font-bold">Syllabus Tracker</h1>
       <p className="text-xs text-muted-foreground mb-4">{doneN}/{total} chapters done · tick off each chapter, its quiz and its exam questions.</p>

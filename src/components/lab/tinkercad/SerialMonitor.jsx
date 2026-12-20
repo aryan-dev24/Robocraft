@@ -13,9 +13,9 @@ export default function SerialMonitor({ lines, running }) {
         <span className="text-[10px] text-muted-foreground">9600 baud</span>
         <span className={`ml-auto mr-6 text-[10px] ${running ? 'text-green-400' : 'text-muted-foreground'}`}>{running ? '● running' : '○ idle'}</span>
       </div>
-      <div ref={ref} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 font-mono text-[10px] leading-relaxed terminal-surface">
+      <div ref={ref} role="log" aria-label="Serial monitor output" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 font-mono text-[10px] leading-relaxed terminal-surface">
         {lines.length === 0 ? (
-          <div className="text-muted-foreground/60">{running ? 'waiting for output…' : 'start the simulation to see serial output.'}</div>
+          <div className="text-muted-foreground">{running ? 'waiting for output…' : 'start the simulation to see serial output.'}</div>
         ) : (
           lines.map((l, i) => <div key={i} className="text-green-300/90 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{l}</div>)
         )}

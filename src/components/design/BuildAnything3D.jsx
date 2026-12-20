@@ -60,7 +60,7 @@ export default function BuildAnything3D({ onBuild, onClose, initial = null }) {
         <div className="flex-1 overflow-y-auto p-4">
           {!result && (
             <>
-              <textarea
+              <textarea aria-label="Describe the robot to build in 3D"
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 rows={3}

@@ -63,7 +63,7 @@ export default function SpacedReview({ onExit }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>Spaced review · {lesson?.title}</span><span>{i + 1}/{queue.length}</span>
+        <span>Spaced review · {lesson?.title}</span> <span>{i + 1} of {queue.length}</span>
       </div>
       <div className="h-1.5 glass rounded-full overflow-hidden"><div className="h-full bg-cyan-500 transition-all" style={{ width: `${(i / queue.length) * 100}%` }} /></div>
       <div className="glass-strong rounded-2xl p-4">

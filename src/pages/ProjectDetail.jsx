@@ -50,7 +50,7 @@ export default function ProjectDetail() {
 
   if (!project) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8 text-center">
+      <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-8 text-center">
         <p className="text-muted-foreground">Project not found.</p>
         <button onClick={() => navigate('/projects')} className="text-cyan-400 mt-2">Back to Projects</button>
       </div>
@@ -71,7 +71,7 @@ export default function ProjectDetail() {
   const diffColors = { Beginner: '#4ADE80', Intermediate: '#F59E0B', Advanced: '#EF4444' };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 pb-4">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 pb-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-4 animate-slide-up">
         <BackButton />
@@ -214,7 +214,7 @@ export default function ProjectDetail() {
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-bold text-sm flex items-center gap-2"><Cpu className="w-4 h-4 text-cyan-400" /> Arduino Code</h3>
             <div className="flex items-center gap-2">
-              <button aria-label="Copy" onClick={handleCopy} className="text-xs glass px-3 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 transition-colors flex items-center gap-1">
+              <button onClick={handleCopy} className="text-xs glass px-3 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 transition-colors flex items-center gap-1">
                 {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
               </button>
               <button onClick={handleDownload} className="text-xs glass px-3 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 transition-colors flex items-center gap-1">

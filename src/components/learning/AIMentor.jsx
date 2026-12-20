@@ -156,7 +156,7 @@ function AIMentorInner({ lessonContext, compact }) {
               </div>
 
               <div className="p-3 border-t border-cyan-500/10 flex gap-2">
-                <input
+                <input aria-label="Ask AI Mentor"
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && send()}
@@ -227,7 +227,7 @@ function AIMentorInner({ lessonContext, compact }) {
         </div>
 
         <div className="p-3 border-t border-cyan-500/10 flex gap-2">
-          <input
+          <input aria-label="Ask AI Mentor"
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && send()}

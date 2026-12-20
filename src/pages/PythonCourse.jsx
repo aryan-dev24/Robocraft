@@ -80,27 +80,27 @@ function PyShell({ tab, title, back, children }) {
     <div className="min-h-screen animated-bg grid-pattern isolate">
       <CircuitBackground />
       <div className="fixed top-0 left-0 right-0 z-40 glass-strong border-b border-cyan-500/10" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center gap-2">
-          <button onClick={() => navigate(back || exit)} className="w-9 h-9 rounded-full glass flex items-center justify-center shrink-0" aria-label={back ? 'Back' : 'Back to RoboCraft'}><ArrowLeft className="w-4 h-4" /></button>
+        <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-2.5 flex items-center gap-2">
+          <button onClick={() => navigate(back || exit)} className="w-10 h-10 rounded-full glass flex items-center justify-center shrink-0" aria-label={back ? 'Back' : 'Back to RoboCraft'}><ArrowLeft className="w-4 h-4" /></button>
           <div className="flex-1 min-w-0">
             <p className="font-bold text-sm sm:text-base truncate">{title || <span className="gradient-text">🐍 RoboCraft Python</span>}</p>
           </div>
           <span className="text-xs glass px-2 py-1 rounded-full flex items-center gap-1 font-semibold" title="Day streak"><Flame className="w-3.5 h-3.5 text-orange-500" />{tp.streak || 0}</span>
           <span className="text-xs glass px-2 py-1 rounded-full flex items-center gap-1 font-semibold" title="Coins"><Coins className="w-3.5 h-3.5 text-amber-500" />{tp.coins || 0}</span>
           <span className="text-xs glass px-2 py-1 rounded-full flex items-center gap-1 font-semibold text-cyan-600 dark:text-cyan-400" title="Level"><Zap className="w-3.5 h-3.5" />Lv {lv.levelNumber}</span>
-          <button onClick={() => navigate(`${BASE}/settings`)} className="w-8 h-8 rounded-full glass flex items-center justify-center shrink-0" aria-label="Settings"><SettingsIcon className="w-4 h-4" /></button>
+          <button onClick={() => navigate(`${BASE}/settings`)} className="w-10 h-10 rounded-full glass flex items-center justify-center shrink-0" aria-label="Settings"><SettingsIcon className="w-4 h-4" /></button>
         </div>
       </div>
-      <main className="min-h-screen" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
-        <div key={tab + (title || '')} className="page-enter max-w-3xl mx-auto px-4 py-4">{children}</div>
+      <main id="main" tabIndex={-1} className="min-h-screen outline-none" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
+        <div key={tab + (title || '')} className="page-enter max-w-3xl lg:max-w-5xl mx-auto px-4 py-4">{children}</div>
       </main>
       <div className="fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-cyan-500/10" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="max-w-2xl mx-auto flex items-center justify-around px-1 py-2">
+        <div className="max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-around px-1 py-2">
           {NAV.map(([k, label, Icon, path]) => {
             const active = tab === k;
             return (
-              <button key={k} onClick={() => { navigate(path); window.scrollTo(0, 0); }}
-                className={`flex flex-col items-center gap-1 px-1.5 sm:px-3 py-1.5 rounded-xl transition-all duration-300 ${active ? 'text-cyan-400 scale-110' : 'text-muted-foreground hover:text-cyan-400/70'}`}>
+              <button key={k} aria-current={active ? 'page' : undefined} onClick={() => { navigate(path); window.scrollTo(0, 0); }}
+                className={`flex flex-col items-center justify-center gap-1 px-1.5 sm:px-3 py-1.5 min-h-[48px] min-w-[44px] rounded-xl transition-all duration-300 ${active ? 'text-cyan-400 scale-110' : 'text-muted-foreground hover:text-cyan-400/70'}`}>
                 <div className={`p-1.5 rounded-lg transition-all ${active ? 'glass neon-glow' : ''}`}><Icon className="w-5 h-5" /></div>
                 <span className="text-[10px] font-medium">{label}</span>
               </button>
@@ -480,11 +480,11 @@ function LessonPage({ id }) {
     <PyShell tab="learn" title={l.title} back={`${BASE}/learn`}>
       <p className="text-[11px] font-bold mb-2" style={{ color: lv.color }}>{lv.emoji} {lv.name.toUpperCase()} · LESSON {lessonsFor(l.level).findIndex(x => x.id === id) + 1}</p>
       <div className="h-1.5 rounded-full bg-muted overflow-hidden mb-2"><div className="h-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all" style={{ width: `${((s + 1) / steps.length) * 100}%` }} /></div>
-      <div ref={bar} className="flex gap-1.5 overflow-x-auto pb-2 mb-3 -mx-1 px-1">
+      <div ref={bar} className="flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-2 mb-3 -mx-1 px-1" aria-label="Lesson steps">
         {steps.map(([k, label], n) => {
           const tick = (k === 'quiz' && (p.quiz[id] ?? -1) >= pass) || (k === 'task' && p.task[id]) || (k === 'cards' && p.cards[id]) || (n < quizStep && n <= (p.step[id] ?? -1) && n !== s);
           return (
-            <button key={k} data-on={n === s ? '1' : '0'} onClick={() => go(n)} className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 ${n === s ? 'bg-cyan-600 text-white' : 'glass-strong'}`}>
+            <button key={k} data-on={n === s ? '1' : '0'} onClick={() => go(n)} aria-current={n === s ? 'step' : undefined} className={`shrink-0 px-3 py-1.5 min-h-[40px] rounded-full text-[11px] font-semibold flex items-center gap-1 ${n === s ? 'bg-cyan-600 text-white' : 'glass-strong'}`}>
               {tick ? <Check className="w-3 h-3 text-green-500" /> : <span className="opacity-60">{n + 1}</span>} {label}
             </button>
           );
@@ -582,9 +582,9 @@ function PracticeTab() {
     <PyShell tab="practice">
       <h2 className="text-xl font-extrabold">Practice</h2>
       <p className="text-xs text-muted-foreground mb-3">Mix questions from many lessons. This is how you really remember.</p>
-      <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3">
+      <div className="flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-2 mb-3" aria-label="Practice scope">
         {scopes.map(([k, label]) => (
-          <button key={k} onClick={() => { setScope(k); setRound(r => r + 1); }} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${scope === k ? 'bg-cyan-600 text-white' : 'glass-strong'}`}>{label}</button>
+          <button key={k} onClick={() => { setScope(k); setRound(r => r + 1); }} aria-pressed={scope === k} className={`shrink-0 px-3 py-1.5 min-h-[40px] rounded-full text-xs font-semibold ${scope === k ? 'bg-cyan-600 text-white' : 'glass-strong'}`}>{label}</button>
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground mb-3">From: {pool.map(l => l.title).join(', ')}</p>

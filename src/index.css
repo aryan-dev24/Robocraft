@@ -717,3 +717,37 @@ html:not(.dark) :is(.on-dark, .terminal-surface) .text-blue-400    { color: #60a
     transition-duration: .08s;
   }
 }
+
+/* ── Keyboard focus ──────────────────────────────────────────────────────
+   One visible focus ring for every interactive element, in both themes.
+   :focus-visible only, so mouse/touch users never see it. */
+:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.dark :focus-visible { outline-color: rgb(var(--ac-300)); }
+main:focus { outline: none; } /* skip-link target, not a control */
+
+/* Placeholder text is still text: keep it readable, not pale. */
+::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
+
+/* ── Reduced motion ──────────────────────────────────────────────────────
+   Honour the device setting everywhere, not just page entrances: no
+   fade/slide/float/shimmer, no animated background, no smooth scrolling.
+   Content is visible immediately because the animations that start from
+   opacity:0 are switched off entirely. Essential progress spinners keep
+   turning (they communicate loading, and stopping them hides state). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .animate-spin, .animate-pulse { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+  .animated-bg, .animate-float, .animate-pulse-glow, .animate-energy-pulse,
+  .animate-spin-slow, .animate-spin-reverse, .scan-line, .shimmer,
+  .wire-current, .page-enter, .animate-slide-up, .animate-fade-in,
+  .animate-scale-in { animation: none !important; }
+}

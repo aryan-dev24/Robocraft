@@ -26,7 +26,7 @@ export default function TextbookNotes({ book, color = '#06b6d4' }) {
           {book.sections.map((s, i) => (
             <section key={i}>
               <h4 className="text-[15px] font-bold mb-2 flex gap-2">
-                <span className="text-muted-foreground font-semibold">{i + 1}.</span>{s.h}
+                <span className="text-muted-foreground font-semibold">{i + 1}.</span> {s.h}
               </h4>
               <RichText text={s.b} />
             </section>

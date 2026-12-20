@@ -148,7 +148,7 @@ export default function AIVoicePlayer({ text, title }) {
       <div className="flex items-center gap-1 flex-shrink-0">
         <button
           onClick={toggleLang}
-          className="p-1.5 rounded-lg glass hover:bg-cyan-500/10 transition-colors flex items-center gap-1"
+          className="p-1.5 rounded-lg glass hover:bg-cyan-500/10 transition-colors flex items-center gap-1 tap-target"
           title={lang === 'hi-IN' ? 'Switch to English' : 'Switch to Hindi'}
         >
           <Languages className="w-3.5 h-3.5 text-cyan-400" />

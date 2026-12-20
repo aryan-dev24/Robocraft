@@ -42,7 +42,7 @@ export default function ReportButton({ ai = false, context = {}, label = 'Report
                     </label>
                   ))}
                 </div>
-                <textarea value={msg} onChange={e => setMsg(e.target.value)} rows={3} maxLength={1000} placeholder="What is wrong? (optional)" className="w-full glass rounded-lg px-3 py-2 text-xs mb-3" />
+                <textarea aria-label="What is wrong? (optional)" value={msg} onChange={e => setMsg(e.target.value)} rows={3} maxLength={1000} placeholder="What is wrong? (optional)" className="w-full glass rounded-lg px-3 py-2 text-xs mb-3" />
               <p className="text-[11px] text-muted-foreground mb-3">Sending shares your message, the page you are on{ai ? ' and the AI reply you are reporting' : ''} with RoboCraft so we can fix it. If you are a guest, the report stays on this device and is sent only after you sign in.</p>
                 <button onClick={submit} disabled={state === 'busy'} className="w-full py-2.5 rounded-xl bg-red-500 text-white text-xs font-bold flex items-center justify-center gap-1.5">
                   {state === 'busy' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Flag className="w-4 h-4" />} Send report

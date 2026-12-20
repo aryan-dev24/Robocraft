@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { backend } from '@/api/client';
 import { Sparkles, Loader2, Bot, Wand2 } from 'lucide-react';
 import { sanitizeCode } from '@/lib/buildsheet/sanitizeCode';
@@ -19,6 +19,7 @@ export default function AIProjectGenerator({ onGenerate }) {
   // A blank 25-second wait feels broken, so the elapsed count keeps running
   // even after the named stages run out.
   const [secs, setSecs] = useState(0);
+  const abortRef = useRef(null);
 
   const stages = [
     '🤖 Analyzing your idea...',
@@ -37,6 +38,8 @@ export default function AIProjectGenerator({ onGenerate }) {
     setStage(0);
 
     setSecs(0);
+    const controller = new AbortController();
+    abortRef.current = controller;
     const stageInterval = setInterval(() => {
       setStage(s => Math.min(s + 1, stages.length - 1));
     }, 1500);
@@ -44,6 +47,7 @@ export default function AIProjectGenerator({ onGenerate }) {
 
     try {
       const res = await backend.integrations.Core.InvokeLLM({
+        signal: controller.signal,
         user_input: idea,
         prompt: `You are an expert robotics project generator for Indian school students (classes 9-11). A student described: "${idea}".
 Generate a COMPLETE robotics project. Use simple, friendly English that school students can understand.
@@ -120,7 +124,8 @@ Return a JSON object with EXACTLY these fields:
         userPrompt: idea,
       });
     } catch (err) {
-      setError('Could not generate project. Please try again with a different description.');
+      if (err?.name === 'AbortError' || controller.signal.aborted) setError('Cancelled — no project was generated.');
+      else setError('Could not generate project. Please try again with a different description.');
     } finally {
       clearInterval(stageInterval); clearInterval(secsInterval);
       setLoading(false);
@@ -145,7 +150,7 @@ Return a JSON object with EXACTLY these fields:
         </div>
 
         {loading ? (
-          <div className="py-8 text-center">
+          <div className="py-8 text-center" role="status" aria-label="Generating your project">
             <Loader2 className="w-8 h-8 text-cyan-400 animate-spin mx-auto mb-3" />
             <p className="text-sm font-medium text-cyan-400 animate-pulse">{stages[stage]}</p>
             <div className="w-40 h-1 mx-auto mt-3 rounded-full bg-muted overflow-hidden">
@@ -154,17 +159,18 @@ Return a JSON object with EXACTLY these fields:
             <p className="text-[10px] text-muted-foreground mt-2">
               {secs}s · usually 20-30 seconds{secs > 35 ? ' · nearly there, writing the code takes longest' : ''}
             </p>
+            <button onClick={() => abortRef.current?.abort()} className="mt-4 px-4 py-2 min-h-[40px] rounded-xl glass text-xs font-semibold text-red-400">Cancel generation</button>
           </div>
         ) : (
           <>
             <div className="relative">
-              <textarea
+              <textarea aria-label="Describe the robot you want to build"
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); generate(); } }}
                 placeholder="💬 Describe the robot you want to build..."
                 rows={2}
-                className="w-full glass rounded-2xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-cyan-500/50 placeholder:text-muted-foreground/60"
+                className="w-full glass rounded-2xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-cyan-500/50 placeholder:text-muted-foreground"
               />
             </div>
 

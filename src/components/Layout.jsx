@@ -7,6 +7,7 @@ import AvatarBadge from '@/components/AvatarBadge';
 import AIMentor from '@/components/learning/AIMentor';
 import PageHint from '@/components/PageHint';
 import CircuitBackground from '@/components/CircuitBackground';
+import { scrollBehavior } from '@/lib/reducedMotion';
 
 export default function Layout() {
   const location = useLocation();
@@ -82,7 +83,7 @@ export default function Layout() {
     // sub-pages (Build covers /challenges and /arena), so from those it must
     // still go to the tab's own page.
     if (activeTab && activeTab === path && location.pathname === path) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
       return;
     }
     if (activeTab) {
@@ -94,8 +95,9 @@ export default function Layout() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen animated-bg flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin"></div>
+      <div role="status" aria-label="Loading" className="min-h-screen animated-bg flex flex-col items-center justify-center gap-3">
+        <div aria-hidden="true" className="w-8 h-8 border-4 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin"></div>
+        <p className="text-sm font-medium text-muted-foreground">Loading…</p>
       </div>
     );
   }
@@ -122,11 +124,10 @@ export default function Layout() {
     <div className="min-h-screen animated-bg grid-pattern isolate">
       {/* moving circuit background; skipped in the full-screen workspaces */}
       {!inLab && !location.pathname.startsWith('/arena') && <CircuitBackground />}
-      <a href="#main" className="skip-link">Skip to content</a>
       {/* Top bar */}
       <div className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled ? 'glass-strong shadow-lg' : 'bg-transparent'}`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="flex items-center justify-between px-4 py-3 max-w-7xl mx-auto">
-          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}>
+          <button type="button" aria-label="RoboCraft home" className="flex items-center gap-2.5 min-h-[44px] text-left" onClick={() => navigate('/')}>
             {/* The avatar wears its bought frame here too, so the ring the
                 student paid for is on every screen, not only in the shop. */}
             <AvatarBadge
@@ -137,7 +138,7 @@ export default function Layout() {
               )}
             />
             <span className="font-bold text-lg gradient-text hidden sm:block">RoboCraft</span>
-          </div>
+          </button>
           <div className="flex items-center gap-3">
             <span className="text-xs glass px-3 py-1.5 rounded-full text-cyan-400 font-medium">
               {formatClass(selectedClass)}
@@ -146,7 +147,7 @@ export default function Layout() {
               onClick={() => navigate('/settings')}
               aria-label="Settings"
               aria-current={location.pathname === '/settings' ? 'page' : undefined}
-              className={`w-8 h-8 rounded-full glass flex items-center justify-center text-cyan-400 hover:neon-glow transition-all ${location.pathname === '/settings' ? 'ring-2 ring-cyan-400 neon-glow' : ''}`}
+              className={`w-10 h-10 rounded-full glass flex items-center justify-center text-cyan-400 hover:neon-glow transition-all ${location.pathname === '/settings' ? 'ring-2 ring-cyan-400 neon-glow' : ''}`}
             >
               <SettingsIcon className="w-4 h-4" />
             </button>
@@ -155,7 +156,7 @@ export default function Layout() {
       </div>
 
       {/* Main content */}
-      <main id="main" className="min-h-screen" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
+      <main id="main" tabIndex={-1} className="min-h-screen outline-none" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
         {/* keyed on the path so every screen change replays the entrance animation */}
         <div key={location.pathname} className="page-enter">
           <Outlet />
@@ -173,7 +174,7 @@ export default function Layout() {
                 key={item.path}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => handleTabClick(item.path)}
-                className={`flex flex-col items-center gap-1 px-1 sm:px-3 py-1.5 rounded-xl transition-all duration-300 ${
+                className={`flex flex-col items-center justify-center gap-1 px-1 sm:px-3 py-1.5 min-h-[48px] min-w-[44px] rounded-xl transition-all duration-300 ${
                   active ? 'text-cyan-400 scale-110' : 'text-muted-foreground hover:text-cyan-400/70'
                 }`}
               >
@@ -190,7 +191,7 @@ export default function Layout() {
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             aria-current={moreActive ? 'page' : undefined}
-            className={`flex flex-col items-center gap-1 px-1 sm:px-3 py-1.5 rounded-xl transition-all duration-300 ${moreActive ? 'text-cyan-400' : 'text-muted-foreground hover:text-cyan-400/70'}`}
+            className={`flex flex-col items-center justify-center gap-1 px-1 sm:px-3 py-1.5 min-h-[48px] min-w-[44px] rounded-xl transition-all duration-300 ${moreActive ? 'text-cyan-400' : 'text-muted-foreground hover:text-cyan-400/70'}`}
           >
             <div className={`p-1.5 rounded-lg transition-all ${moreActive ? 'glass neon-glow' : ''}`}>
               <MoreHorizontal className="w-5 h-5" />

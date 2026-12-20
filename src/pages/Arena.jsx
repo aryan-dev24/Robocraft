@@ -56,7 +56,7 @@ function TaskList({ onPick, results, selectedClass }) {
   const tasks = TASKS.filter(t => t.classes.includes(selectedClass));
   const done = tasks.filter(t => results[t.id]?.passed).length;
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-8">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-8">
       <div className="flex items-center gap-2 mb-1">
         <BackButton />
         <h1 className="text-lg font-bold flex items-center gap-2"><Bot className="w-5 h-5 text-cyan-500" /> Robot Arena 3D</h1>
@@ -152,13 +152,13 @@ function CustomRobot({ results, onBack, onPass }) {
   if (task) {
     return (
       <>
-        {note && <div className="max-w-3xl mx-auto px-4 pt-3 text-[11px] text-amber-500">{note}</div>}
+        {note && <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 pt-3 text-[11px] text-amber-500">{note}</div>}
         <TaskScreen key={task.id} task={task} results={results} onBack={() => setTask(null)} onPass={onPass} backLabel="← New robot" />
       </>
     );
   }
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-10">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-4 pb-10">
       <div className="flex items-center gap-2 mb-1">
         <button onClick={onBack} className="text-xs text-cyan-500">← All tasks</button>
       </div>
@@ -294,7 +294,7 @@ function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks'
   );
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-3 pb-10">
+    <div className="max-w-3xl lg:max-w-5xl mx-auto px-4 py-3 pb-10">
       <div className="flex items-center gap-2 mb-2">
         <button onClick={() => { stop(); onBack(); }} className="text-xs text-cyan-500">{backLabel}</button>
         <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400">{task.badge}</span>
@@ -335,7 +335,7 @@ function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks'
           ? <button onClick={stop} className="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-bold text-sm flex items-center justify-center gap-1.5"><Square className="w-4 h-4" /> Stop</button>
           : <button onClick={run} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-sm flex items-center justify-center gap-1.5"><Play className="w-4 h-4" /> Run code</button>}
         <button onClick={reset} className="px-3 py-2.5 rounded-xl glass-strong text-sm tap-target" aria-label="Reset"><RotateCcw className="w-4 h-4" /></button>
-        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="px-2 py-2.5 rounded-xl glass-strong text-xs bg-transparent">
+        <select aria-label="Simulation speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="px-2 py-2.5 rounded-xl glass-strong text-xs bg-transparent">
           {[0.5, 1, 2, 4, 8, 16].map(s => <option key={s} value={s}>{s}× speed</option>)}
         </select>
       </div>

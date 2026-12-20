@@ -1,4 +1,5 @@
 import React from 'react';
+import { keyActivate } from '@/lib/keyActivate';
 import { ChevronLeft, ChevronRight, Layers, RotateCcw } from 'lucide-react';
 
 export default function FlashCardView({ card, isFlipped, onFlip, onPrev, onNext, canPrev, canNext, totalCards, currentIdx }) {
@@ -11,8 +12,9 @@ export default function FlashCardView({ card, isFlipped, onFlip, onPrev, onNext,
           <ChevronLeft className="w-5 h-5 text-cyan-400" />
         </button>
         <div className="flex-1 max-w-sm" style={{ perspective: '1000px' }}>
-          <div
+          <div role="button" tabIndex={0} aria-pressed={isFlipped} aria-label={isFlipped ? 'Flashcard answer shown. Activate to flip back to the question' : 'Flashcard question shown. Activate to reveal the answer'}
             onClick={onFlip}
+            onKeyDown={keyActivate(onFlip)}
             className="relative w-full cursor-pointer"
             style={{
               transformStyle: 'preserve-3d',

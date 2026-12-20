@@ -161,12 +161,12 @@ export default function ExperimentLab({ experiment, onExit }) {
                   active ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white neon-glow'
                   : passed ? 'glass text-green-400'
                   : unlocked ? 'glass text-cyan-400'
-                  : 'glass text-muted-foreground/40'
+                  : 'glass text-muted-foreground'
                 }`}>
                 {!unlocked && s.id !== 'wiring' ? <Lock className="w-3 h-3" /> : <s.icon className="w-3 h-3" />}
                 {s.label}
               </button>
-              {i < STAGES.length - 1 && <ArrowRight className="w-3 h-3 text-muted-foreground/40" />}
+              {i < STAGES.length - 1 && <ArrowRight className="w-3 h-3 text-muted-foreground" />}
             </React.Fragment>
           );
         })}
@@ -244,7 +244,7 @@ export default function ExperimentLab({ experiment, onExit }) {
                       className="flex items-center gap-1 text-[11px] glass px-2.5 py-1.5 rounded-lg text-purple-400 hover:bg-purple-500/10">
                       <Sparkles className="w-3 h-3" /> Help me write the code
                     </button>
-                    <button aria-label="Copy" onClick={handleCopy} className="flex items-center gap-1 text-[11px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
+                    <button onClick={handleCopy} className="flex items-center gap-1 text-[11px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
                       {copied ? <><Check className="w-3 h-3" /> Copied</> : <><Copy className="w-3 h-3" /> Copy</>}
                     </button>
                     <button onClick={handleDownload} className="flex items-center gap-1 text-[11px] glass px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/10">
