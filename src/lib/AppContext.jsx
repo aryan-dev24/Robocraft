@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from '@/lib/reminders';
 import { toast } from '@/components/ui/use-toast';
 import { payOnce, awardDailyMissions } from '@/lib/rewards';
+import { mergeClass } from '@/lib/mergeProgress';
 
 const AppContext = createContext();
 
@@ -15,48 +16,6 @@ const AppContext = createContext();
 // screen down with it.
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* full or blocked */ } };
-
-const uniq = (a, b) => Array.from(new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]));
-
-// Merge one class's progress from two devices. Nothing a student has earned is
-// ever taken away: XP and streaks take the higher number, finished lessons and
-// badges are unioned, and per-item maps keep the better score.
-const mergeClass = (a = {}, b = {}) => {
-  const newer = (Number(b.updatedAt) || 0) >= (Number(a.updatedAt) || 0) ? b : a;
-  const older = newer === b ? a : b;
-  const maxNum = (k) => Math.max(Number(a[k]) || 0, Number(b[k]) || 0);
-  const bestScores = { ...(older.quizScores || {}), ...(newer.quizScores || {}) };
-  for (const [k, v] of Object.entries(older.quizScores || {})) {
-    const nv = bestScores[k];
-    const score = (x) => (typeof x === 'number' ? x : Number(x?.score) || 0);
-    if (score(v) > score(nv)) bestScores[k] = v;
-  }
-  return {
-    ...older,
-    ...newer,
-    xp: maxNum('xp'),
-    coins: maxNum('coins'),
-    streak: maxNum('streak'),
-    completedLessons: uniq(a.completedLessons, b.completedLessons),
-    achievements: uniq(a.achievements, b.achievements),
-    bookmarks: uniq(a.bookmarks, b.bookmarks),
-    activitiesCompleted: uniq(a.activitiesCompleted, b.activitiesCompleted),
-    quizScores: bestScores,
-    notes: { ...(older.notes || {}), ...(newer.notes || {}) },
-    dailyMissions: mergeMissions(a.dailyMissions, b.dailyMissions),
-    weeklyMissions: mergeMissions(a.weeklyMissions, b.weeklyMissions),
-    paidKeys: { ...(older.paidKeys || {}), ...(newer.paidKeys || {}) },
-    updatedAt: Math.max(Number(a.updatedAt) || 0, Number(b.updatedAt) || 0),
-  };
-};
-
-const mergeMissions = (x = {}, y = {}) => {
-  const out = {};
-  for (const k of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) {
-    out[k] = { completed: uniq(x?.[k]?.completed, y?.[k]?.completed) };
-  }
-  return out;
-};
 
 const mergeProgress = (local = {}, server = {}) => {
   const out = {};

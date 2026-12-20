@@ -53,9 +53,9 @@ export function sliderCrank({ r, l, e = 0 }, theta) {
   const x = B[0] + Math.sqrt(l * l - dy * dy);
   return { O: [0, 0], B, C: [x, e], x, locked: false };
 }
-export const sliderStroke = ({ r, l, e = 0 }) => {
-  const xmax = Math.sqrt((l + r) ** 2 - e * e), xmin = Math.sqrt((l - r) ** 2 - e * e);
-  return xmax - xmin; // = 2r when e = 0
+export const sliderStroke = (params) => {
+  const range = sliderRange(params);
+  return range ? range.xmax - range.xmin : null; // = 2r when e = 0
 };
 
 /** 2-link planar arm. */
@@ -77,3 +77,60 @@ export function gearTrain(pairs) {
   for (const [a, b] of pairs) { ratio *= b / a; dir *= -1; }
   return { ratio, outputDirection: dir }; // ratio = input turns per output turn
 }
+
+/**
+ * Smallest arc (degrees) covering a set of angles in radians. A rocker whose
+ * swing crosses the ±180° line would otherwise report a near-360° swing from
+ * a plain max − min.
+ */
+export function angularSwingDeg(angles) {
+  if (!angles || angles.length < 2) return 0;
+  const degs = angles.map(a => ((a * 180 / Math.PI) % 360 + 360) % 360).sort((x, y) => x - y);
+  let largestGap = 0;
+  for (let i = 0; i < degs.length; i++) {
+    const next = i + 1 < degs.length ? degs[i + 1] : degs[0] + 360;
+    largestGap = Math.max(largestGap, next - degs[i]);
+  }
+  return 360 - largestGap;
+}
+
+/**
+ * Longest run of `true` in a circular boolean sample array (one sample every
+ * `stepDeg`, covering 360°), as [loDeg, hiDeg]. hiDeg may exceed 360 when the
+ * run wraps past 0°, so a crank that can only rock either side of 0° rocks
+ * through 0° instead of sweeping the long way through the jammed angles.
+ * Returns null when nothing is valid.
+ */
+export function validArcDeg(valid, stepDeg) {
+  const n = valid.length;
+  if (!n || !valid.some(Boolean)) return null;
+  if (valid.every(Boolean)) return [0, 360 - stepDeg];
+  let best = null;
+  for (let start = 0; start < n; start++) {
+    if (!valid[start] || valid[(start + n - 1) % n]) continue; // only run starts
+    let len = 0;
+    while (len < n && valid[(start + len) % n]) len++;
+    if (!best || len > best.len) best = { start, len };
+  }
+  return [best.start * stepDeg, (best.start + best.len - 1) * stepDeg];
+}
+
+/** Slider x extremes over a full crank turn; null when the rod is too short to turn. */
+export function sliderRange({ r, l, e = 0 }) {
+  if (l <= r + Math.abs(e)) return null;
+  return { xmin: Math.sqrt((l - r) ** 2 - e * e), xmax: Math.sqrt((l + r) ** 2 - e * e) };
+}
+
+/**
+ * Quick-return ratio: time of the slow stroke ÷ time of the fast stroke
+ * (≥ 1; exactly 1 for an in-line slider-crank, whichever way e offsets).
+ */
+export function quickReturnRatio({ r, l, e = 0 }) {
+  if (l <= r + Math.abs(e)) return null;
+  const delta = Math.abs(Math.asin(e / (l - r)) - Math.asin(e / (l + r)));
+  return (Math.PI + delta) / (Math.PI - delta);
+}
+
+/** "Slow it down 6 times": 300 rpm in, 50 rpm out, same direction. */
+export const gearChallengeOk = ({ ratio, outputDirection, rpm }) =>
+  Math.abs(ratio - 6) < 1e-9 && outputDirection > 0 && rpm === 300;

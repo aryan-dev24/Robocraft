@@ -8,6 +8,7 @@ import { LEVELS, LESSONS, PROJECTS, PLAYLIST_URL, lessonsFor, projectsFor } from
 import { TEXT, OUTPUTS } from '@/lib/pycourse/text';
 import { runPython } from '@/lib/python/runner';
 import { outputPasses, missingRequirement } from '@/lib/python/taskCheck';
+import { editorIdentity } from '@/lib/python/editorState';
 import PythonRunner from '@/components/learning/PythonRunner';
 import LessonVideo from '@/components/learning/LessonVideo';
 import CircuitBackground from '@/components/CircuitBackground';
@@ -237,7 +238,13 @@ function LearnTab() {
 }
 
 // ── shared pieces ──
-function CodeTask({ storageKey, prompt, starter, input = '', expect, solution, tests, requires, onPass, passed }) {
+// Keyed by task identity: switching lesson/project remounts the editor, so
+// code typed for one task never appears in (or is saved over) another task.
+function CodeTask(props) {
+  return <CodeTaskInner key={editorIdentity(props)} {...props} />;
+}
+
+function CodeTaskInner({ storageKey, prompt, starter, input = '', expect, solution, tests, requires, onPass, passed }) {
   const [code, setCode] = useState(() => { try { return localStorage.getItem(storageKey) ?? starter; } catch { return starter; } });
   const [out, setOut] = useState('');
   const [state, setState] = useState(passed ? 'pass' : '');

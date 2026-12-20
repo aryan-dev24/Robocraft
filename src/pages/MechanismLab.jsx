@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import BackButton from '@/components/BackButton';
-import { fourBar, grashof, sliderCrank, sliderStroke, fk2R, ik2R, gearTrain, gruebler } from '@/lib/mechanisms';
+import { fourBar, grashof, sliderCrank, sliderStroke, sliderRange, quickReturnRatio, fk2R, ik2R, gearTrain, gearChallengeOk, gruebler, angularSwingDeg, validArcDeg } from '@/lib/mechanisms';
 import { Play, Pause, Cog, Check, Target, RefreshCw } from 'lucide-react';
 
 const TABS = [
@@ -56,7 +56,7 @@ const Joint = ({ p, r = 3.2, fill = '#f8fafc' }) => <circle cx={p[0]} cy={p[1]} 
 const Ground = ({ p }) => <g><path d={`M${p[0] - 8} ${p[1] - 9}h16l-8 9z`} fill="#475569" /><rect x={p[0] - 11} y={p[1] - 13} width="22" height="4" fill="url(#hatch)" /></g>;
 
 function Challenge({ id, title, ok, detail, done, onDone }) {
-  useEffect(() => { if (ok && !done) onDone(id); }, [ok]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ok && !done) onDone(id); }, [ok, done, id]); // onDone is recreated per render; ok/done/id are the triggers
   return (
     <div className={`rounded-xl border px-3 py-2 text-[11px] mt-3 ${ok || done ? 'border-green-500/40 bg-green-500/10' : 'border-amber-500/30 bg-amber-500/5'}`}>
       <p className="font-semibold flex items-center gap-1.5">{ok || done ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Target className="w-3.5 h-3.5 text-amber-400" />} Challenge: {title}</p>
@@ -74,20 +74,20 @@ function FourBarTab({ ch }) {
   // sample a full turn to find the motion range and coupler curve
   const sample = useMemo(() => {
     const pts = [], outs = [], valid = [];
-    for (let i = 0; i <= 360; i += 2) {
+    for (let i = 0; i < 360; i += 2) {
       const s = fourBar(L, (i * Math.PI) / 180);
       valid.push(!s.locked);
       if (!s.locked) { pts.push(s.P); outs.push(s.out); }
     }
-    const swing = outs.length ? deg(Math.max(...outs) - Math.min(...outs)) : 0;
+    const swing = angularSwingDeg(outs);
     return { pts, swing, full: valid.every(Boolean), valid };
   }, [L]);
   // crank angle: full rotation if possible, else rock between limits
   const theta = useMemo(() => {
     if (sample.full) return t % (Math.PI * 2);
-    const ok = sample.valid.map((v, i) => (v ? i * 2 : null)).filter(v => v !== null);
-    if (!ok.length) return 0;
-    const lo = Math.min(...ok), hi = Math.max(...ok);
+    const arc = validArcDeg(sample.valid, 2);
+    if (!arc) return 0;
+    const [lo, hi] = arc;
     const span = hi - lo, u = (t * 40) % (2 * span || 1);
     return ((lo + (u < span ? u : 2 * span - u)) * Math.PI) / 180;
   }, [t, sample]);
@@ -137,18 +137,14 @@ function SliderTab({ ch }) {
   const t = useAnim(play, 2);
   const s = sliderCrank(P, t % (Math.PI * 2));
   const stroke = sliderStroke(P);
-  const valid = P.l > P.r + Math.abs(P.e);
-  // quick-return ratio for an offset crank
-  const qr = useMemo(() => {
-    if (!valid) return null;
-    const a1 = Math.asin(P.e / (P.l + P.r)), a2 = Math.asin(P.e / (P.l - P.r));
-    const fwd = Math.PI + a1 - a2;
-    return (fwd / (2 * Math.PI - fwd));
-  }, [P, valid]);
+  const range = sliderRange(P);
+  const valid = !!range;
+  const qr = quickReturnRatio(P);
+  const xmax = range ? range.xmax : P.l + P.r;
   return (
     <div>
-      <Stage box={[-60, -60, 240, 140]}>
-        <rect x={P.l - P.r - 20} y={P.e - 12} width={2 * P.r + 60} height="24" fill="none" stroke="#475569" strokeDasharray="4 3" />
+      <Stage box={[-70, -70, xmax + 110, 150]}>
+        {range && <rect x={range.xmin - 20} y={P.e - 12} width={range.xmax - range.xmin + 40} height="24" fill="none" stroke="#475569" strokeDasharray="4 3" />}
         <Ground p={[0, 0]} />
         {s.C && <>
           <rect x={s.C[0] - 14} y={s.C[1] - 9} width="28" height="18" rx="3" fill="#f97316" />
@@ -158,7 +154,7 @@ function SliderTab({ ch }) {
         <Joint p={[0, 0]} /><Joint p={s.B} />{s.C && <Joint p={s.C} />}
       </Stage>
       <div className="flex items-center justify-between mt-2">
-        <p className="text-[11px]">{valid ? <>Stroke <b className="text-cyan-400">{stroke.toFixed(1)} mm</b>{P.e === 0 ? ' (= 2 × crank)' : ''} · time ratio {qr?.toFixed(2)}</> : <span className="text-red-400">Rod is too short — the linkage jams. Need l &gt; r + |e|.</span>}</p>
+        <p className="text-[11px]">{valid ? <>Stroke <b className="text-cyan-400">{stroke.toFixed(1)} mm</b>{P.e === 0 ? ' (= 2 × crank)' : ''} · quick-return ratio {qr?.toFixed(2)} (slow ÷ fast stroke)</> : <span className="text-red-400">Rod is too short — the linkage jams. Need l &gt; r + |e|.</span>}</p>
         <button onClick={() => setPlay(p => !p)} className="p-2 rounded-xl glass-strong">{play ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}</button>
       </div>
       <p className="text-[11px] text-muted-foreground mt-1">Used in engines, pumps and the Class 10 "linear actuator". An offset e makes the forward and return strokes take different times (quick return).</p>
@@ -240,7 +236,7 @@ function GearShape({ cx, cy, teeth, angle, color }) {
 }
 function GearsTab({ ch }) {
   const [compound, setCompound] = useState(false);
-  const [z, setZ] = useState({ a: 12, b: 36, c: 12, d: 24 });
+  const [z, setZ] = useState({ a: 12, b: 36, c: 12, d: 36 });
   const [rpm, setRpm] = useState(200);
   const [play, setPlay] = useState(true);
   const t = useAnim(play, 0.5);
@@ -253,9 +249,10 @@ function GearsTab({ ch }) {
   const xB = rA + rB;
   const xD = xB + rC + rD;
   const width = compound ? xD + rD + rA + 20 : xB + rB + rA + 20;
+  const maxR = Math.max(rA, rB, compound ? Math.max(rC, rD) : 0, 30);
   return (
     <div>
-      <Stage box={[-rA - 10, -Math.max(rB, rD, 30) - 10, width, 2 * Math.max(rB, rD, 30) + 20]}>
+      <Stage box={[-rA - 10, -maxR - 10, width, 2 * maxR + 20]}>
         <GearShape cx={0} cy={0} teeth={z.a} angle={wA} color="#facc15" />
         <GearShape cx={xB} cy={0} teeth={z.b} angle={wB + Math.PI / z.b} color="#38bdf8" />
         {compound && <>
@@ -278,8 +275,8 @@ function GearsTab({ ch }) {
         ))}
         <Slider label="Motor speed" value={rpm} min={50} max={300} step={10} unit=" rpm" onChange={setRpm} />
       </div>
-      <Challenge {...ch('gears_6')} title="Slow it down 6 times" ok={Math.abs(ratio - 6) < 1e-9 && outputDirection > 0}
-        detail={`A 300 rpm motor must drive a 50 rpm wheel turning the same way as the motor. Hint: you need two meshing pairs. Now: ${ratio.toFixed(2)} : 1, ${outputDirection > 0 ? 'same' : 'opposite'} direction.`} />
+      <Challenge {...ch('gears_6')} title="Slow it down 6 times" ok={gearChallengeOk({ ratio, outputDirection, rpm })}
+        detail={`A 300 rpm motor must drive a 50 rpm wheel turning the same way as the motor. Hint: you need two meshing pairs. Now: ${rpm} rpm in, ${ratio.toFixed(2)} : 1 (${(rpm / ratio).toFixed(1)} rpm out), ${outputDirection > 0 ? 'same' : 'opposite'} direction.`} />
     </div>
   );
 }

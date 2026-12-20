@@ -1,11 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, Square, RotateCcw, Terminal, Keyboard, Loader2, Lightbulb } from 'lucide-react';
 import { runPython } from '@/lib/python/runner';
+import { editorIdentity } from '@/lib/python/editorState';
 
 /**
  * A small Python editor with a Run button. Output (and charts) appear below.
  */
-export default function PythonRunner({ initialCode = '', initialInput = '', task, note, title = 'Try it in Python', onRun, onCodeChange, storageKey }) {
+// Keyed by task identity: reusing this editor for a different lesson/task
+// remounts it, so the previous task's code never shows (or gets saved) here.
+export default function PythonRunner(props) {
+  return <PythonRunnerInner key={editorIdentity(props)} {...props} />;
+}
+
+function PythonRunnerInner({ initialCode = '', initialInput = '', task, note, title = 'Try it in Python', onRun, onCodeChange, storageKey }) {
   const saved = () => { try { return storageKey ? localStorage.getItem(storageKey) : null; } catch { return null; } };
   const [code, setCode] = useState(() => saved() ?? initialCode);
   const [input, setInput] = useState(initialInput);

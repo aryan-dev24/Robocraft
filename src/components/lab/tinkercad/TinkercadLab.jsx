@@ -12,6 +12,7 @@ import { validateTemplate, resolvePins } from '@/lib/lab/validateLab';
 import { planAddAll, layoutBuild } from '@/lib/lab/addAll';
 import { saveRecord, loadRecords } from '@/lib/localSave';
 import { createSimState, stepSim, simInputsFor } from '@/lib/lab/simulateLab';
+import { defaultSimInputs } from '@/lib/lab/simInputs';
 import {
   detectBoard, validateFreeBuild, resolveFreePins, freeWireStatuses,
   generateFreeCode, createFreeSimState, stepFreeSim, freeSimInputs, nextWiringStep,
@@ -70,7 +71,7 @@ export default function TinkercadLab({ onExit }) {
   const [running, setRunning] = useState(false);
   const [simState, setSimState] = useState(free ? createFreeSimState() : createSimState());
   const [serial, setSerial] = useState([]);
-  const [inputs, setInputs] = useState({ buttonPressed: false, objectCm: 30, motorSpeed: 200, knob: 50 });
+  const [inputs, setInputs] = useState(defaultSimInputs);
   const [userCode, setUserCode] = useState(null); // student's edited sketch (null = generated code)
   const [engine, setEngine] = useState('code');   // 'code' = run the sketch, 'script' = fallback animation
   const [codeError, setCodeError] = useState(null);
@@ -256,6 +257,7 @@ export default function TinkercadLab({ onExit }) {
     const { placed, wires: buildWires } = layoutBuild(result.components, result.guide, newId, offsetY);
     setComponents(c => [...c, ...placed]);
     setWires(w => [...w, ...buildWires]);
+    setInputs(defaultSimInputs());
     setExperimentId(null);
     setBuildTitle(result.goal || 'My build');
     setWiringGuide(result.guide || null);
@@ -272,12 +274,12 @@ export default function TinkercadLab({ onExit }) {
     setSelectedId(null);
   };
   // Clear empties the workbench (parts, wires, serial output). Undo brings it back.
-  const clearAll = () => { snapshot(); setBuildTitle(null); setUserCode(null); setCodeError(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setSerial([]); setRunning(false); setShowWelcome(true); setShowSerial(false); };
+  const clearAll = () => { snapshot(); setInputs(defaultSimInputs()); setBuildTitle(null); setUserCode(null); setCodeError(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setSerial([]); setRunning(false); setShowWelcome(true); setShowSerial(false); };
   // Start From Scratch is a true free build: the template's title, objective,
   // checklist, code, serial output and validation are all dropped, not just hidden.
   const startFromScratch = () => {
     snapshot();
-    setExperimentId(null); setBuildTitle(null); setUserCode(null); setCodeError(null);
+    setExperimentId(null); setBuildTitle(null); setUserCode(null); setCodeError(null); setInputs(defaultSimInputs());
     setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
     setWiringGuide(null); setRunning(false); setSerial([]); setSimState(createFreeSimState()); setShowSerial(false);
     setShowWelcome(false); setShowTemplates(false); setShowComponents(false); setInspectorOpen(false);
@@ -305,7 +307,7 @@ export default function TinkercadLab({ onExit }) {
 
   const chooseExperiment = (id) => {
     const exp = getExperiment(id);
-    setExperimentId(id); setBuildTitle(null); setUserCode(null); setCodeError(null); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
+    setExperimentId(id); setBuildTitle(null); setUserCode(null); setCodeError(null); setInputs(defaultSimInputs()); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
     setWiringGuide(null); setRunning(false); setSerial([]); setSimState(createSimState()); setShowWelcome(false); setShowTemplates(false);
     setShowComponents(false); setInspectorOpen(false);
     if (!exp) return;
@@ -399,7 +401,7 @@ export default function TinkercadLab({ onExit }) {
   const loadBuild = (b) => {
     snapshot();
     setComponents(b.components); setWires(b.wires); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
-    setExperimentId(null); setBuildTitle(b.name || null); setUserCode(b.code ?? null); setWiringGuide(null); setRunning(false); setSimState(createFreeSimState()); setSerial([]);
+    setExperimentId(null); setBuildTitle(b.name || null); setUserCode(b.code ?? null); setInputs(defaultSimInputs()); setWiringGuide(null); setRunning(false); setSimState(createFreeSimState()); setSerial([]);
     setShowSaves(false); setShowWelcome(false);
   };
 
