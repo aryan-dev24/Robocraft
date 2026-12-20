@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
 import { getProject } from '@/lib/curriculum';
 import { priceOf, estimateBOM, inr } from '@/lib/prices';
+import { projectCost } from '@/components/projects/projectCost';
 import { Clock, IndianRupee, Wrench, ListChecks, AlertTriangle, Copy, Check, Download, ChevronDown, ChevronUp, Cpu, Maximize2 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import BuildSheetModal from '@/components/buildsheet/BuildSheetModal';
@@ -88,7 +89,7 @@ export default function ProjectDetail() {
         <p className="text-sm text-muted-foreground mb-4">{project.description}</p>
         <div className="flex items-center gap-2 text-xs mb-4">
           <span className="glass px-3 py-1.5 rounded-full text-cyan-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {project.estimatedTime}</span>
-          <span className="glass px-3 py-1.5 rounded-full text-green-400 flex items-center gap-1"><IndianRupee className="w-3.5 h-3.5" /> {String(project.estimatedCost || '').replace(/^₹\s*/, '')}</span>
+          <span className="glass px-3 py-1.5 rounded-full text-green-400 flex items-center gap-1"><IndianRupee className="w-3.5 h-3.5" /> {projectCost(project).label}</span>
         </div>
 
         {/* Build Sheet buttons */}

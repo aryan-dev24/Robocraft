@@ -81,10 +81,11 @@ export default function Canvas({
       if (minX === Infinity) { setView({ x: 40, y: 40, scale: 0.7 }); return; }
       const rect = svgRef.current.getBoundingClientRect();
       const vh = Math.max(120, rect.height - insetRef.current); // the part not hidden by the serial drawer
-      const PAD_L = 42, PAD_R = 56, PAD_Y = 20; // room for pin labels and the zoom buttons
+      const narrow = rect.width < 480;
+      const PAD_L = narrow ? 10 : 42, PAD_R = narrow ? 44 : 56, PAD_Y = 20; // room for pin labels and the zoom buttons
       const vw = Math.max(120, rect.width - PAD_L - PAD_R);
       const w = maxX - minX, h = maxY - minY;
-      const s = Math.min(1.4, Math.max(0.3, Math.min(vw / w, (vh - 2 * PAD_Y) / h) * 0.95));
+      const s = Math.min(1.4, Math.max(0.1, Math.min(vw / w, (vh - 2 * PAD_Y) / h) * 0.95)); // a wide circuit must still fit a phone
       setView({ scale: s, x: PAD_L + (vw - w * s) / 2 - minX * s, y: (vh - h * s) / 2 - minY * s });
     };
     window.addEventListener('lab-fit', fit);
@@ -113,7 +114,7 @@ export default function Canvas({
     if (!svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
     const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    const ns = Math.min(3, Math.max(0.3, view.scale * factor));
+    const ns = Math.min(3, Math.max(0.1, view.scale * factor));
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
     // keep the point under the cursor fixed while zooming
     const wx = (sx - view.x) / view.scale, wy = (sy - view.y) / view.scale;
@@ -155,7 +156,7 @@ export default function Canvas({
     if (pinch) {
       const p = pinchInfo();
       if (!p || !svgRef.current) return;
-      const ns = Math.min(3, Math.max(0.3, pinch.startScale * (p.dist / pinch.startDist)));
+      const ns = Math.min(3, Math.max(0.1, pinch.startScale * (p.dist / pinch.startDist)));
       const rect = svgRef.current.getBoundingClientRect();
       setView({ scale: ns, x: (p.mx - rect.left) - pinch.wx * ns, y: (p.my - rect.top) - pinch.wy * ns });
       return;
@@ -217,7 +218,7 @@ export default function Canvas({
       {/* zoom controls */}
       <div className="absolute right-2 top-2 z-10 flex flex-col gap-1">
         <button onClick={() => setView(v => ({ ...v, scale: Math.min(3, v.scale * 1.2) }))} className="w-9 h-8 rounded-lg bg-white/85 dark:bg-slate-800/80 text-slate-700 dark:text-cyan-300 text-sm font-bold shadow" aria-label="Zoom in">+</button>
-        <button onClick={() => setView(v => ({ ...v, scale: Math.max(0.3, v.scale / 1.2) }))} className="w-9 h-8 rounded-lg bg-white/85 dark:bg-slate-800/80 text-slate-700 dark:text-cyan-300 text-sm font-bold shadow" aria-label="Zoom out">−</button>
+        <button onClick={() => setView(v => ({ ...v, scale: Math.max(0.1, v.scale / 1.2) }))} className="w-9 h-8 rounded-lg bg-white/85 dark:bg-slate-800/80 text-slate-700 dark:text-cyan-300 text-sm font-bold shadow" aria-label="Zoom out">−</button>
         <button onClick={() => window.dispatchEvent(new CustomEvent('lab-fit'))} className="w-9 h-8 rounded-lg bg-white/85 dark:bg-slate-800/80 text-slate-700 dark:text-cyan-300 text-[9px] font-bold shadow" aria-label="Fit">FIT</button>
       </div>
 
@@ -295,7 +296,7 @@ export default function Canvas({
         </g>
       </svg>
 
-      <div className={`absolute left-1/2 -translate-x-1/2 bottom-2 whitespace-nowrap text-[10px] px-2 py-1 rounded-lg pointer-events-none shadow-sm ${
+      <div style={{ bottom: bottomInset + 8 }} className={`absolute left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-1rem)] text-center text-[10px] px-2 py-1 rounded-lg pointer-events-none shadow-sm ${
         pendingWire ? 'bg-cyan-500 text-white font-semibold' : 'bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'}`}>
         {pendingWire
           ? 'Now tap the other pin · tap the same pin again to cancel'

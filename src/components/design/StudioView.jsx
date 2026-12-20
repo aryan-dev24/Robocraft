@@ -232,6 +232,28 @@ export default function StudioView({ objects, selected, mode, snap, onPick, onTr
     }
     for (const obj of objects) {
       let rec = meshes.get(obj.id);
+      // A group the student made that contains a hole is drawn as the CSG
+      // result, so the hole visibly cuts through the solid. (Library parts
+      // are named groups with decals/visual detail; they keep the assembly
+      // rendering below, screw holes and all.)
+      const isCutGroup = obj.type === 'group' && !obj.hole
+        && (obj.userGroup || !obj.name)
+        && (obj.children || []).some(c => c.hole);
+      if (isCutGroup) {
+        if (!rec || !rec.isCut || rec.geoKey !== obj.children) {
+          if (rec) { scene.remove(rec.mesh); if (rec.assembly) { scene.remove(rec.assembly); disposeTree(rec.assembly); } disposeTree(rec.mesh); }
+          const mesh = new THREE.Mesh(geometryFor(obj), shapeMaterial(obj.color || '#ef4444'));
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          mesh.userData.id = obj.id;
+          scene.add(mesh);
+          rec = { mesh, assembly: null, isCut: true, geoKey: obj.children, hole: obj.hole };
+          meshes.set(obj.id, rec);
+        }
+        if (rec.mesh.material?.color) rec.mesh.material.color.set(obj.color || '#ef4444');
+        if (!(ctx.current.tc.dragging && ctx.current.tc.object === rec.mesh)) applyTransform(rec.mesh, obj);
+        rec.mesh.userData.obj = obj;
+        continue;
+      }
       // A library part keeps every colour: an invisible proxy carries the object's
       // transform (so the gizmo works) and the coloured sub-parts follow it.
       if (obj.type === 'group') {

@@ -10,6 +10,8 @@ import BackButton from '@/components/BackButton';
 import ShareScoreButton from '@/components/share/ShareScoreButton';
 import { Play, Square, RotateCcw, Bot, Eye, Code2, Terminal, Cpu, CheckCircle2, XCircle, Lightbulb, Video, Map as MapIcon, Sparkles, Loader2, Wrench, Package } from 'lucide-react';
 import { designRobot, makeTask, fixCode } from '@/lib/arena/customRobot';
+import { loadArenaCode, saveArenaCode, resolveInitialCode } from '@/lib/arena/codeState';
+import { aiEnabled } from '@/lib/features';
 import { standardKitConnections, customRobotConnections, armKitConnections } from '@/lib/arena/wiringConnections';
 const CircuitDiagram = lazyRetry(() => import('@/components/buildsheet/CircuitDiagram'));
 const WireList = lazyRetry(() => import('@/components/buildsheet/CircuitDiagram').then(m => ({ default: m.WireList })));
@@ -17,9 +19,6 @@ const FullscreenCircuit = lazyRetry(() => import('@/components/buildsheet/Fullsc
 
 const ArenaView = lazyRetry(() => import('@/components/arena/ArenaView'));
 
-const codeKey = (id) => `robocraft_arena_code_${id}`;
-const load = (id) => { try { return localStorage.getItem(codeKey(id)); } catch { return null; } };
-const save = (id, v) => { try { localStorage.setItem(codeKey(id), v); } catch { /* ignore */ } };
 
 function CodeEditor({ value, onChange, errorLine }) {
   // Never trust the caller: a task with no sample solution used to hand this
@@ -69,7 +68,7 @@ function TaskList({ onPick, results, selectedClass }) {
         <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><Sparkles className="w-6 h-6" /></div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold">Build your own robot</p>
-          <p className="text-[11px] opacity-90 mt-0.5">Say what you want. AI designs it, then it drives in 3-D with its code, wiring and parts list.</p>
+          <p className="text-[11px] opacity-90 mt-0.5">{aiEnabled ? 'Say what you want. AI designs it, then it drives in 3-D with its code, wiring and parts list.' : 'Say what you want. It is built on this device from ready-made designs (AI designer coming soon), then drives in 3-D with code, wiring and parts.'}</p>
         </div>
       </button>
       <div className="space-y-2.5">
@@ -164,7 +163,7 @@ function CustomRobot({ results, onBack, onPass }) {
         <button onClick={onBack} className="text-xs text-cyan-500">← All tasks</button>
       </div>
       <h1 className="text-lg font-bold flex items-center gap-2"><Sparkles className="w-5 h-5 text-violet-500" /> Build your own robot</h1>
-      <p className="text-xs text-muted-foreground mt-1 mb-3">Describe the robot you imagine. You get a parts list, a wiring table and Arduino code, and the robot drives in the 3-D arena running that code.</p>
+      <p className="text-xs text-muted-foreground mt-1 mb-3">Describe the robot you imagine. You get a parts list, a wiring table and Arduino code, and the robot drives in the 3-D arena running that code.{aiEnabled ? '' : ' The AI designer is not switched on yet, so your robot is built from the closest ready-made design on this device.'}</p>
       <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} rows={3} placeholder="e.g. a robot arm that picks up things"
         aria-label="Describe your robot" className="w-full rounded-xl glass-strong p-3 text-sm outline-none bg-transparent" />
       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -182,7 +181,9 @@ function CustomRobot({ results, onBack, onPass }) {
 function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks' }) {
   const boardRef = useRef(null);
   if (!boardRef.current) boardRef.current = new ArenaBoard(task.map());
-  const [code, setCode] = useState(() => load(task.id) || task.starter || '');
+  const [initial] = useState(() => resolveInitialCode(task, loadArenaCode(task.id)));
+  const [code, setCode] = useState(initial.code);
+  const [confirmReplace, setConfirmReplace] = useState(null); // 'starter' | 'solution' | null
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState({ state: 'idle', msg: 'Press Run to upload your code to the robot.' });
   const [time, setTime] = useState(0);
@@ -194,14 +195,18 @@ function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks'
   const [cam, setCam] = useState(task.id === 'bin' || task.body === 'arm' ? 'free' : 'chase');
   const [serial, setSerial] = useState([]);
   const [error, setError] = useState(null);
-  const [usedSolution, setUsedSolution] = useState(false);
+  const [usedSolution, setUsedSolution] = useState(initial.usedSolution);
   const [fixing, setFixing] = useState(false);
   const isCustom = !!task.plan;
   const handle = useRef(null);
   const serialBuf = useRef([]);
   const passedRef = useRef(false);
 
-  useEffect(() => { const t = setTimeout(() => save(task.id, code), 400); return () => clearTimeout(t); }, [code, task.id]);
+  const codeRef = useRef(code); codeRef.current = code;
+  useEffect(() => { const t = setTimeout(() => saveArenaCode(task.id, code), 400); return () => clearTimeout(t); }, [code, task.id]);
+  // Flush the pending save when leaving the task, so a quick edit-then-back
+  // is kept under this task's own key (and never written to the next task).
+  useEffect(() => () => saveArenaCode(task.id, codeRef.current), [task.id]);
   useEffect(() => () => handle.current?.stop(), []);
   useEffect(() => { handle.current?.setSpeed(speed); }, [speed]);
 
@@ -269,11 +274,15 @@ function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks'
     else setStatus({ state: 'fail', msg: 'The AI could not repair it this time. Read the error line and try fixing it yourself.' });
   }
 
-  const hasSolution = typeof task.solution === 'string' && task.solution.trim().length > 0;
-  const showSolution = () => {
-    if (!hasSolution) return;
-    if (!window.confirm('Replace your code with the sample solution? (Completing a task with the sample solution does not earn XP.)')) return;
-    setCode(task.solution); setUsedSolution(true); setError(null);
+  const hasSolution = initial.hasSolution;
+  const replaceCode = (kind) => {
+    if (kind === 'solution') {
+      if (!hasSolution) return;
+      setCode(task.solution); setUsedSolution(true);
+    } else {
+      setCode(task.starter || ''); setUsedSolution(false);
+    }
+    setError(null); setConfirmReplace(null);
   };
 
   const statusColor = { pass: 'bg-green-500/15 text-green-500 border-green-500/30', fail: 'bg-red-500/15 text-red-400 border-red-500/30', running: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30', idle: 'bg-muted text-muted-foreground border-transparent' }[status.state];
@@ -352,12 +361,23 @@ function TaskScreen({ task, results, onBack, onPass, backLabel = '← All tasks'
             </div>
           )}
           <CodeEditor value={code} onChange={(v) => { setCode(v); setError(null); }} errorLine={error?.line} />
-          <div className="flex gap-2 mt-2 text-xs">
-            <button onClick={() => { if (window.confirm('Go back to the starter code?')) { setCode(task.starter || ''); setError(null); } }} className="px-3 py-2 rounded-lg glass-strong">Starter code</button>
-            {hasSolution && (
-              <button onClick={showSolution} className="px-3 py-2 rounded-lg glass-strong flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> Sample solution</button>
+          <div className="flex flex-wrap gap-2 mt-2 text-xs">
+            <button onClick={() => setConfirmReplace('starter')} className="px-3 py-2 rounded-lg glass-strong">Starter code</button>
+            {hasSolution ? (
+              <button onClick={() => setConfirmReplace('solution')} className="px-3 py-2 rounded-lg glass-strong flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> Sample solution</button>
+            ) : (
+              <span className="px-3 py-2 rounded-lg glass text-muted-foreground">{isCustom ? 'No sample — this is your own robot; Starter restores its generated code.' : 'No sample solution — this is free practice.'}</span>
             )}
           </div>
+          {confirmReplace && (
+            <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs flex flex-wrap items-center gap-2" role="alert">
+              <span className="flex-1 min-w-[12rem]">{confirmReplace === 'solution'
+                ? 'Replace your code with the sample solution? Completing the task with it does not earn XP.'
+                : 'Replace your code with the starter code? Your saved code for this task will be overwritten.'}</span>
+              <button onClick={() => replaceCode(confirmReplace)} className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-semibold">Replace</button>
+              <button onClick={() => setConfirmReplace(null)} className="px-3 py-1.5 rounded-lg glass-strong">Keep mine</button>
+            </div>
+          )}
         </>
       )}
 

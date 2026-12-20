@@ -13,6 +13,7 @@ import { ArenaBoard, armMap } from '@/lib/arena/world';
 import { ARM_TASK, ARM_SKELETON, ARM_OFFLINE_CODE } from '@/lib/arena/armTask';
 import { runSketch } from '@/lib/arduino/runtime';
 import { asText } from '@/lib/aiShape';
+import { aiEnabled } from '@/lib/features';
 
 export const KINDS = {
   ultrasonic: { name: 'HC-SR04 ultrasonic sensor', purpose: 'Measures the distance to whatever is ahead.', wiring: [['VCC', '5V'], ['TRIG', 'D9'], ['ECHO', 'D10'], ['GND', 'GND']] },
@@ -193,15 +194,38 @@ export function buildWiring(kinds) {
   return rows;
 }
 
+/** The one pin map every rover sketch and wiring table must agree on. */
+export const ROVER_PINS = {
+  ENA: '5', IN1: '4', IN2: '7', ENB: '6', IN3: '8', IN4: '12',
+  IR_LEFT: '2', IR_RIGHT: '3', TRIG: '9', ECHO: '10',
+  SERVO_PIN: '11', LED: '13', BUZZER: 'A4',
+};
+
+/**
+ * Rewrite known pin constants to the standard map. Generated code sometimes
+ * invents its own numbers (TRIG = 7) while the wiring table is written from
+ * the standard map — after this, the code the student reads uses exactly the
+ * pins the wiring guide tells them to connect.
+ */
+export function normalizeRoverPins(code) {
+  let out = String(code || '');
+  for (const [name, pin] of Object.entries(ROVER_PINS)) {
+    out = out.replace(new RegExp(`\\b(${name}\\s*=\\s*)(?:A\\d+|\\d+)`, 'g'), `$1${pin}`);
+  }
+  return out;
+}
+
 /** Which optional parts the sketch really uses — the code is the source of truth. */
 export function kindsFromCode(code) {
   const body = String(code || '').replace(/long readDistance\(\)[\s\S]*?\n}\n/, '').split('\n').filter(l => !/^\s*const\s+int\b/.test(l) && !/^\s*\/\//.test(l) && !/^\s*pinMode\s*\(/.test(l)).join('\n');
   const used = [];
-  if (/\b(TRIG|ECHO|readDistance|pulseIn)\b/.test(body)) used.push('ultrasonic');
-  if (/\b(IR_LEFT|IR_RIGHT)\b/.test(body)) used.push('ir');
-  if (/\b(A0|A1|A2)\b|analogRead/.test(body)) used.push('line_array');
-  if (/\bServo\b|\bSERVO_PIN\b|\barm\./.test(body)) used.push('servo');
-  if (/\bLED\b/.test(body)) used.push('led');
+  // Named constants and raw pin numbers both count: generated code does not
+  // always use the names from the skeleton.
+  if (/\b(TRIG|ECHO|readDistance|pulseIn)\b/.test(body) || /\bpulseIn\s*\(\s*10\b/.test(body)) used.push('ultrasonic');
+  if (/\b(IR_LEFT|IR_RIGHT)\b/.test(body) || /\bdigitalRead\s*\(\s*[23]\s*\)/.test(body)) used.push('ir');
+  if (/\banalogRead\s*\(\s*(A[012]|1[456])\b/.test(body)) used.push('line_array');
+  if (/\bServo\b|\bSERVO_PIN\b|\.attach\s*\(\s*11\b/.test(body)) used.push('servo');
+  if (/\bLED\b/.test(body) || /\bdigitalWrite\s*\(\s*13\s*,/.test(body)) used.push('led');
   if (/\bBUZZER\b|\btone\s*\(/.test(body)) used.push('buzzer');
   return used;
 }
@@ -227,7 +251,8 @@ function makeArmTask(design, stamp) {
 
 export function makeTask(design, stamp = Date.now()) {
   if (design.body === 'arm') return makeArmTask(design, stamp);
-  const fromCode = kindsFromCode(design.code);
+  const code = normalizeRoverPins(design.code);
+  const fromCode = kindsFromCode(code);
   const kinds = [...new Set(fromCode.length ? fromCode : (design.parts || []).filter(k => KINDS[k]))];
   const baseId = ENV_TASK[design.environment] || 'obstacle';
   const base = getTask(baseId) || getTask('free');
@@ -243,7 +268,7 @@ export function makeTask(design, stamp = Date.now()) {
     map: () => ({ ...base.map(), custom: { color, parts: kinds } }),
     init: () => ({}),
     evaluate: (b) => ({ state: 'running', msg: `${(b.robot.distance / 100).toFixed(1)} m driven · ${b.collisions || 0} bump${b.collisions === 1 ? '' : 's'}` }),
-    starter: design.code,
+    starter: code,
     solution: null,
     plan: { parts, wiring: buildWiring(kinds), kinds },
   };
@@ -324,6 +349,11 @@ ${SKELETON}
  */
 export async function designRobot(request) {
   const text = String(request || '').trim().slice(0, 300);
+  if (!aiEnabled) {
+    const design = offlineDesign(text);
+    design.parts = [...new Set(design.parts)];
+    return { design, note: 'The AI designer is not switched on yet, so this robot was built from the closest ready-made design.' };
+  }
   let previous = null, note = '';
   const isArm = isArmRequest(text);
   for (let attempt = 0; attempt < 2; attempt++) {

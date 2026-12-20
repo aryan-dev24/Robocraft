@@ -12,6 +12,7 @@ import { aiEnabled } from '@/lib/features';
 import { toast } from '@/components/ui/use-toast';
 import { Clock, IndianRupee, ChevronRight, Wrench, Filter, Bot, Loader2, Cpu } from 'lucide-react';
 import { useInk } from '@/lib/ui/ink';
+import { projectCost } from '@/components/projects/projectCost';
 
 export default function Projects() {
   const ink = useInk();
@@ -56,8 +57,14 @@ export default function Projects() {
     }
   };
 
-  const difficulties = ['all', 'Beginner', 'Intermediate', 'Advanced'];
-  const filtered = filter === 'all' ? projects : projects.filter(p => p.difficulty === filter);
+  // Only offer difficulties this class actually has. The fixed list showed
+  // an "Advanced" filter that was empty for Classes 6, 7 and 9 (and empty
+  // Beginner/Intermediate filters elsewhere) — a dead end, not a filter.
+  const counts = projects.reduce((acc, p) => ({ ...acc, [p.difficulty]: (acc[p.difficulty] || 0) + 1 }), {});
+  const difficulties = ['all', ...['Beginner', 'Intermediate', 'Advanced'].filter(d => counts[d])];
+  // A filter chosen in another class may not exist here; fall back to all.
+  const activeFilter = difficulties.includes(filter) ? filter : 'all';
+  const filtered = activeFilter === 'all' ? projects : projects.filter(p => p.difficulty === activeFilter);
   const diffColors = { Beginner: '#4ADE80', Intermediate: '#F59E0B', Advanced: '#EF4444' };
 
   // Show AI-generated project view if one was generated
@@ -107,10 +114,10 @@ export default function Projects() {
               key={d}
               onClick={() => setFilter(d)}
               className={`text-xs px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
-                filter === d ? 'glass-strong text-cyan-400 neon-glow' : 'glass text-muted-foreground hover:text-cyan-400'
+                activeFilter === d ? 'glass-strong text-cyan-400 neon-glow' : 'glass text-muted-foreground hover:text-cyan-400'
               }`}
             >
-              {d === 'all' ? 'All Projects' : d}
+              {d === 'all' ? `All Projects (${projects.length})` : `${d} (${counts[d]})`}
             </button>
           ))}
         </div>
@@ -138,7 +145,7 @@ export default function Projects() {
               <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{project.description}</p>
               <div className="flex items-center gap-2 text-[10px]">
                 <span className="glass px-2 py-1 rounded-full text-cyan-400 flex items-center gap-1"><Clock className="w-3 h-3" /> {project.estimatedTime}</span>
-                <span className="glass px-2 py-1 rounded-full text-green-400 flex items-center gap-1"><IndianRupee className="w-3 h-3" /> {String(project.estimatedCost || '').replace(/^₹\s*/, '')}</span>
+                <span className="glass px-2 py-1 rounded-full text-green-400 flex items-center gap-1" title="Sum of the component prices on the project page"><IndianRupee className="w-3 h-3" /> {projectCost(project).label}</span>
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -154,8 +161,8 @@ export default function Projects() {
       {!loading && filtered.length === 0 && (
         <div className="text-center py-12">
           <Wrench className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-muted-foreground text-sm">No projects found for this filter.</p>
-          <p className="text-xs text-muted-foreground/60 mt-1">Try searching above — AI can generate any project!</p>
+          <p className="text-muted-foreground text-sm">No projects for {formatClass(selectedClass)} yet.</p>
+          <p className="text-xs text-muted-foreground/60 mt-1">{aiEnabled ? 'Try searching above — AI can generate any project!' : 'Try searching the project library above.'}</p>
         </div>
       )}
     </div>

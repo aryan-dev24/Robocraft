@@ -3,7 +3,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
-import { SHAPES, newObjId, makeGroup, ungroup, objectSoup, toSTL } from '@/lib/design/shapes';
+import { SHAPES, newObjId, makeGroup, ungroup, objectSoup, soupBounds, toSTL } from '@/lib/design/shapes';
 import { combine, volume } from '@/lib/design/csg';
 import { PARTS, PROJECTS, buildPart, designBounds } from '@/lib/design/parts';
 import { downloadFile } from '@/lib/platform';
@@ -52,6 +52,7 @@ export default function DesignStudio() {
   const [showRobotPlan, setShowRobotPlan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  const [confirmFile, setConfirmFile] = useState(null); // {kind:'new'} | {kind:'open', design} | {kind:'delete', design}
   const objRef = useRef(objects); objRef.current = objects;
 
   const flash = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2200); };
@@ -124,13 +125,23 @@ export default function DesignStudio() {
     return { pos: [o.pos[0], Math.round((o.pos[1] - b.min[1]) * 10) / 10, o.pos[2]] };
   });
   const doGroup = () => {
-    if (sel.length < 2) return flash('Select 2 or more shapes to group (turn on Multi-select).');
+    if (sel.length < 2) return flash('Select 2 or more shapes to group (turn on Multi).');
+    const solids = sel.filter(o => !o.hole), holes = sel.filter(o => o.hole);
+    if (!solids.length) return flash('Group needs at least one solid — holes alone have nothing to cut.');
+    if (holes.length) {
+      // A hole that touches no solid cuts nothing; say so instead of grouping silently.
+      const overlaps = (a, b) => a.min.every((v, k) => v <= b.max[k] && a.max[k] >= b.min[k]);
+      const solidBounds = solids.map(o => soupBounds(objectSoup(o)));
+      const stray = holes.find(h => !solidBounds.some(b => overlaps(soupBounds(objectSoup(h)), b)));
+      if (stray) return flash('That hole does not overlap a solid, so it would cut nothing. Move it onto the solid, then Group.');
+    }
     setBusy(true);
     setTimeout(() => {
       try {
-        const g = makeGroup(sel);
+        const g = makeGroup(sel, { userGroup: true });
         objectSoup(g); // compute CSG now so errors surface here
         commit([...objects.filter(o => !selected.includes(o.id)), g]); setSelected([g.id]);
+        if (holes.length) flash('Grouped — the hole is cut through the solid.');
       } catch (e) { flash('Could not group these shapes.'); }
       setBusy(false);
     }, 20);
@@ -203,8 +214,12 @@ export default function DesignStudio() {
     setDesign({ id, name });
     flash(`Saved "${name}" on this device`);
   };
-  const open = (d) => { setObjects(d.objects); setPast([]); setFuture([]); setSelected([]); setDesign({ id: d.id, name: d.name }); setShowFiles(false); };
-  const newDesign = () => { if (objects.length && !window.confirm('Start a new design? Unsaved changes will be lost.')) return; setObjects([]); setPast([]); setFuture([]); setSelected([]); setDesign({ id: null, name: 'Untitled design' }); setShowFiles(false); };
+  const open = (d) => { setObjects(d.objects); setPast([]); setFuture([]); setSelected([]); setDesign({ id: d.id, name: d.name }); setShowFiles(false); setConfirmFile(null); };
+  const newDesign = () => { setObjects([]); setPast([]); setFuture([]); setSelected([]); setDesign({ id: null, name: 'Untitled design' }); setShowFiles(false); setConfirmFile(null); setProjectId(null); setRobotPlan(null); };
+  // Discarding the current design always asks first, in-page (window.confirm
+  // is blocked/auto-dismissed in some webviews, which made this a dead end).
+  const askNew = () => (objects.length ? setConfirmFile({ kind: 'new' }) : newDesign());
+  const askOpen = (d) => (objects.length && d.id !== design.id ? setConfirmFile({ kind: 'open', design: d }) : open(d));
   const exportSTL = async () => {
     const solids = objects.filter(o => !o.hole);
     if (!solids.length) return flash('Add a solid shape first.');
@@ -359,7 +374,7 @@ export default function DesignStudio() {
               <span className="text-muted-foreground">Add as</span>
               <button onClick={() => setAsHole(false)} className={`px-2 py-0.5 rounded-full ${!asHole ? 'bg-red-500 text-white' : 'glass'}`}>Solid</button>
               <button onClick={() => setAsHole(true)} className={`px-2 py-0.5 rounded-full ${asHole ? 'bg-slate-500 text-white' : 'glass'}`}>Hole</button>
-              <span className="text-[10px] text-muted-foreground ml-auto hidden sm:inline">Holes cut through solids when you Group them</span>
+              <span className="text-[10px] text-muted-foreground ml-auto text-right">Hole: overlap a solid, select both (Multi), tap Group to cut</span>
             </div>
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
               {Object.entries(SHAPES).map(([k, s]) => (
@@ -425,14 +440,30 @@ export default function DesignStudio() {
               <h2 className="text-sm font-bold">My designs</h2>
               <button onClick={() => setShowFiles(false)}><X className="w-4 h-4" /></button>
             </div>
-            <button onClick={newDesign} className="w-full mb-2 py-2 rounded-xl glass text-xs font-semibold flex items-center justify-center gap-1.5"><FilePlus2 className="w-4 h-4" /> New design</button>
+            <button onClick={askNew} className="w-full mb-2 py-2 rounded-xl glass text-xs font-semibold flex items-center justify-center gap-1.5"><FilePlus2 className="w-4 h-4" /> New design</button>
+            {confirmFile && (
+              <div className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs" role="alert">
+                <p className="mb-2">{confirmFile.kind === 'new'
+                  ? 'Start a new design? The design on the workplane will be discarded — Save it first if you want to keep it.'
+                  : confirmFile.kind === 'open'
+                    ? `Open "${confirmFile.design.name}"? The design on the workplane will be discarded — Save it first if you want to keep it.`
+                    : `Delete "${confirmFile.design.name}" from this device?`}</p>
+                <div className="flex gap-2">
+                  <button onClick={() => (confirmFile.kind === 'new' ? newDesign() : confirmFile.kind === 'open' ? open(confirmFile.design) : (setSavedList(deleteRecord(KEY, confirmFile.design.id)), setConfirmFile(null)))}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-semibold">
+                    {confirmFile.kind === 'new' ? 'Discard & start new' : confirmFile.kind === 'open' ? 'Discard & open' : 'Delete'}
+                  </button>
+                  <button onClick={() => setConfirmFile(null)} className="px-3 py-1.5 rounded-lg glass">Keep current</button>
+                </div>
+              </div>
+            )}
             {savedList.map(d => (
               <div key={d.id} className="flex items-center gap-2 glass rounded-xl p-2.5 mb-1.5">
-                <button onClick={() => open(d)} className="flex-1 text-left">
+                <button onClick={() => askOpen(d)} className="flex-1 text-left">
                   <p className="text-xs font-semibold">{d.name}</p>
                   <p className="text-[10px] text-muted-foreground">{d.objects.length} objects · {new Date(d.updated).toLocaleDateString()}</p>
                 </button>
-                <button onClick={() => { if (window.confirm(`Delete "${d.name}"?`)) setSavedList(deleteRecord(KEY, d.id)); }}><Trash2 className="w-4 h-4 text-red-400" /></button>
+                <button onClick={() => setConfirmFile({ kind: 'delete', design: d })} aria-label={`Delete ${d.name}`}><Trash2 className="w-4 h-4 text-red-400" /></button>
               </div>
             ))}
             {!savedList.length && <p className="text-xs text-muted-foreground text-center py-4">No saved designs yet.</p>}

@@ -7,6 +7,8 @@ import { sanitizeCode } from '@/lib/buildsheet/sanitizeCode';
 import BuildSheetModal from '@/components/buildsheet/BuildSheetModal';
 import { useInk } from '@/lib/ui/ink';
 import { normalizeProject } from '@/lib/aiShape';
+import { projectCost, codePinsMissingFromWiring, componentName } from './projectCost';
+import { estimateBOM } from '@/lib/prices';
 import {
   ArrowLeft, Clock, IndianRupee, Cpu, AlertTriangle, Copy, Check, Download,
   ChevronDown, ChevronUp, FileText, Eye, Shield, Globe, Lightbulb, 
@@ -81,6 +83,9 @@ export default function AIGeneratedProjectView({ project: rawProject, onBack }) 
   const diffColors = { Beginner: '#4ADE80', Intermediate: '#F59E0B', Advanced: '#EF4444' };
   const diffColor = diffColors[project.difficulty] || '#4ADE80';
   const validation = project.validation || { valid: true, issues: [] };
+  const cost = projectCost(project);
+  const bom = estimateBOM((project.components || []).map(componentName));
+  const missingPins = codePinsMissingFromWiring(project.arduinoCode, project.pinConnections);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 pb-4">
@@ -108,7 +113,7 @@ export default function AIGeneratedProjectView({ project: rawProject, onBack }) 
         <p className="text-sm text-muted-foreground mb-4">{project.description}</p>
         <div className="flex items-center gap-2 text-xs mb-4 flex-wrap">
           <span className="glass px-3 py-1.5 rounded-full text-cyan-400 flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {project.estimatedTime}</span>
-          <span className="glass px-3 py-1.5 rounded-full text-green-400 flex items-center gap-1"><IndianRupee className="w-3.5 h-3.5" /> {String(project.estimatedCost || '').replace(/^₹\s*/, '')}</span>
+          <span className="glass px-3 py-1.5 rounded-full text-green-400 flex items-center gap-1" title="Sum of the component prices below"><IndianRupee className="w-3.5 h-3.5" /> {cost.label}</span>
           <span className="glass px-3 py-1.5 rounded-full text-purple-400 flex items-center gap-1"><Cpu className="w-3.5 h-3.5" /> {project.controller || 'Arduino Uno'}</span>
         </div>
       </div>
@@ -158,7 +163,17 @@ export default function AIGeneratedProjectView({ project: rawProject, onBack }) 
             </div>
           ))}
         </div>
+        {bom.hi > 0 && (
+          <p className="text-[11px] text-muted-foreground mt-3">Estimated total: <b className="text-green-400">{cost.totalLabel}</b> (typical online prices in India, including the controller board — subtract it if you already own one; tools not included).</p>
+        )}
       </div>
+
+      {missingPins.length > 0 && (
+        <div className="glass-strong rounded-2xl p-4 mb-4 border-l-2 border-yellow-500 animate-slide-up flex items-start gap-2" role="alert">
+          <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-muted-foreground"><strong className="text-foreground">Code and wiring do not match.</strong> The code uses pin{missingPins.length > 1 ? 's' : ''} {missingPins.map(pin => (/^A\d$/.test(pin) ? pin : `D${pin}`)).join(', ')}, but the wiring guide below never connects {missingPins.length > 1 ? 'them' : 'it'}. Ask a teacher to check before building.</p>
+        </div>
+      )}
 
       {/* Wiring diagram */}
       {project.pinConnections?.length > 0 && (

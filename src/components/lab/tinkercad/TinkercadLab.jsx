@@ -339,7 +339,9 @@ export default function TinkercadLab({ onExit }) {
 
   useEffect(() => { const t = setTimeout(() => window.dispatchEvent(new CustomEvent('lab-fit')), 120); return () => clearTimeout(t); }, [showSerial]);
 
-  const resetSim = () => { setRunning(false); setSimState(experiment ? createSimState() : createFreeSimState()); setSerial([]); };
+  // Reset returns the sliders to their neutral positions too, not just the
+  // simulation state — a knob dragged for one run must not start the next.
+  const resetSim = () => { setRunning(false); setSimState(experiment ? createSimState() : createFreeSimState()); setSerial([]); setInputs(defaultSimInputs()); };
   const runSim = () => {
     // Run used to be greyed out with only a desktop tooltip to explain why, so
     // on a phone it read as a dead button. It is always pressable now and says
