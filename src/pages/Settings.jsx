@@ -1,15 +1,67 @@
 import ReportButton from '@/components/ReportButton';
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
-import { getReminderSettings, setReminderSettings, remindersAreNative } from '@/lib/reminders';
+import { getReminderSettings, setReminderSettings, remindersAreNative, askWebNotifications } from '@/lib/reminders';
+import { lessonsForClass, topicsForClass } from '@/lib/counts';
 import { localDay } from '@/lib/gamification';
 import { toast } from '@/components/ui/use-toast';
-import { Bell, ShoppingBag, ArrowLeft, Check, Cpu, LogOut, Settings as SettingsIcon, GraduationCap, Trash2, AlertTriangle, X, Moon, Sun } from 'lucide-react';
+import { Bell, ShoppingBag, ArrowLeft, Check, Cpu, LogOut, Download, Upload, Settings as SettingsIcon, GraduationCap, Trash2, AlertTriangle, X, Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/lib/ThemeContext';
 import { getUiMode, setUiMode } from '@/lib/uiMode';
 import { Gamepad2, Briefcase } from 'lucide-react';
+
+
+// ── Export / import progress ────────────────────────────────────────────────
+// Only RoboCraft's own progress/class keys travel in the file. Import is
+// validated key by key and never writes anything until the student confirms
+// the overwrite, so a wrong or tampered file cannot clobber real progress.
+const EXPORTABLE_KEY = /^robocraft_(progress|class)_[A-Za-z0-9_-]+$/;
+const KNOWN_CLASSES = ['class_6', 'class_7', 'class_8', 'class_9', 'class_10', 'class_11', 'python'];
+
+function collectExport() {
+  const data = {};
+  for (const key of Object.keys(localStorage)) {
+    if (!EXPORTABLE_KEY.test(key)) continue;
+    const raw = localStorage.getItem(key);
+    if (key.startsWith('robocraft_progress_')) {
+      try { data[key] = JSON.parse(raw); } catch { /* skip corrupt entry */ }
+    } else data[key] = raw;
+  }
+  return { app: 'RoboCraft', kind: 'progress-export', version: 1, exportedAt: new Date().toISOString(), data };
+}
+
+// Returns { ok, error?, entries?, summary? } — entries are [key, stringValue].
+function validateImport(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, error: 'That file is not a RoboCraft progress export.' };
+  if (parsed.app !== 'RoboCraft' || parsed.kind !== 'progress-export') return { ok: false, error: 'That file is not a RoboCraft progress export.' };
+  if (parsed.version !== 1) return { ok: false, error: `Unsupported export version (${parsed.version}). Export again from the current app.` };
+  const data = parsed.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'The export has no progress data in it.' };
+  const entries = [];
+  let lessons = 0; const classes = new Set();
+  for (const [key, value] of Object.entries(data)) {
+    if (!EXPORTABLE_KEY.test(key)) return { ok: false, error: `The file contains an unexpected entry (${key}), so nothing was imported.` };
+    if (key.startsWith('robocraft_class_')) {
+      if (typeof value !== 'string' || !KNOWN_CLASSES.includes(value)) return { ok: false, error: 'The file has an invalid class choice, so nothing was imported.' };
+      entries.push([key, value]);
+    } else {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'The progress data in that file is damaged, so nothing was imported.' };
+      for (const [classId, prog] of Object.entries(value)) {
+        if (!KNOWN_CLASSES.includes(classId)) return { ok: false, error: `The file contains progress for an unknown class (${classId}), so nothing was imported.` };
+        if (!prog || typeof prog !== 'object' || Array.isArray(prog)) return { ok: false, error: 'The progress data in that file is damaged, so nothing was imported.' };
+        if (prog.completedLessons !== undefined && !Array.isArray(prog.completedLessons)) return { ok: false, error: 'The progress data in that file is damaged, so nothing was imported.' };
+        if (prog.xp !== undefined && typeof prog.xp !== 'number') return { ok: false, error: 'The progress data in that file is damaged, so nothing was imported.' };
+        classes.add(classId);
+        lessons += (prog.completedLessons || []).length;
+      }
+      entries.push([key, JSON.stringify(value)]);
+    }
+  }
+  if (!entries.length) return { ok: false, error: 'The export is empty — there is nothing to import.' };
+  return { ok: true, entries, summary: `${lessons} completed lesson${lessons === 1 ? '' : 's'} across ${classes.size} class${classes.size === 1 ? '' : 'es'}` };
+}
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -19,14 +71,28 @@ export default function Settings() {
   const studiedToday = !!cp && cp.lastStreakDate === localDay();
   const updateReminder = async (next) => {
     const merged = { ...reminder, ...next };
+    // Web: ask for browser notification permission up front and be honest
+    // about the result — never claim phone-style alerts we cannot send.
+    if (next.enabled === true && !remindersAreNative) {
+      if (typeof Notification === 'undefined') {
+        toast({ title: 'Reminders on Home only', description: 'This browser cannot show notifications. You will still see a streak reminder on Home.' });
+      } else if (Notification.permission === 'denied') {
+        toast({ title: 'Notifications are blocked', description: 'Your browser has blocked RoboCraft notifications, so only the Home streak reminder will show. Allow notifications in your browser site settings to change this.' });
+      } else if (Notification.permission === 'default') {
+        const granted = await askWebNotifications();
+        toast(granted
+          ? { title: 'Daily reminder on', description: 'Browser notifications are allowed while RoboCraft is open, plus a streak reminder on Home. Phone notifications need the Android app.' }
+          : { title: 'No notification permission', description: 'That is fine — you will still see a streak reminder on Home. Phone notifications need the Android app.' });
+      }
+    }
     setReminder(merged);
     const res = await setReminderSettings(merged, studiedToday);
     if (!res.ok && res.reason === 'permission') {
       setReminder({ ...merged, enabled: false });
       await setReminderSettings({ enabled: false });
       toast({ title: 'Notifications are blocked', description: 'Allow notifications for RoboCraft in your phone settings, then try again.' });
-    } else if (next.enabled === true) {
-      toast({ title: 'Daily reminder on', description: remindersAreNative ? `We'll remind you at ${merged.time} (skipped on days you've already studied).` : 'You will see a streak reminder on Home. Install the Android app for phone notifications.' });
+    } else if (next.enabled === true && remindersAreNative) {
+      toast({ title: 'Daily reminder on', description: remindersAreNative ? `We'll remind you at ${merged.time} (skipped on days you've already studied).` : 'You will see a streak reminder on Home. Browser notifications only work while RoboCraft is open; phone notifications need the Android app.' });
     }
   };
   const { theme, setTheme } = useTheme();
@@ -38,6 +104,61 @@ export default function Settings() {
   const [deleteError, setDeleteError] = useState('');
   const [needsPassword, setNeedsPassword] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [pendingImport, setPendingImport] = useState(null); // { entries, summary }
+  const importRef = useRef(null);
+
+  // Escape closes dialogs without confirming anything.
+  useEffect(() => {
+    if (!showDeleteDialog && !pendingImport) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setShowDeleteDialog(false); setPendingImport(null); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showDeleteDialog, pendingImport]);
+
+  const exportProgress = () => {
+    try {
+      const blob = new Blob([JSON.stringify(collectExport(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `robocraft-progress-${localDay()}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast({ title: 'Progress exported', description: 'Keep the file safe — import it here to restore your progress on another device.' });
+    } catch {
+      toast({ title: 'Export failed', description: 'Your browser blocked the download. Try again, or use a different browser.' });
+    }
+  };
+
+  const onImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); }
+    catch { toast({ title: 'Could not import', description: 'That file is not valid JSON. Choose a RoboCraft progress export (.json).' }); return; }
+    const result = validateImport(parsed);
+    if (!result.ok) { toast({ title: 'Could not import', description: result.error }); return; }
+    setPendingImport(result); // nothing written yet — confirm overwrite first
+  };
+
+  const confirmImport = () => {
+    try {
+      // Remap to whoever is signed in here (or guest), so a file exported
+      // under another account/device actually restores for this user.
+      const uid = user?.id || 'guest';
+      for (const [key, value] of pendingImport.entries) {
+        localStorage.setItem(key.replace(/^(robocraft_(?:progress|class))_.+$/, `$1_${uid}`), value);
+      }
+    } catch {
+      setPendingImport(null);
+      toast({ title: 'Import failed', description: 'Storage is blocked or full on this device, so nothing was changed.' });
+      return;
+    }
+    setPendingImport(null);
+    toast({ title: 'Progress imported', description: 'Reloading so your restored progress shows everywhere.' });
+    setTimeout(() => window.location.reload(), 600);
+  };
 
   const classes = [
     { id: 'class_6', name: 'Class 6', desc: 'Robots, circuits, AI basics & block coding', icon: '🧩', color: '#34D399' },
@@ -45,7 +166,7 @@ export default function Settings() {
     { id: 'class_8', name: 'Class 8', desc: 'Microcontrollers, motor drivers & Python', icon: '🛠️', color: '#F59E0B' },
     { id: 'class_9', name: 'Class 9', desc: 'Foundation of Robotics, Python, AI & Computing', icon: '🤖', color: '#00D2FF' },
     { id: 'class_10', name: 'Class 10', desc: 'Advanced Robotics, Python Libraries & ML', icon: '⚙️', color: '#818CF8' },
-    { id: 'class_11', name: 'Class 11', desc: 'Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC' },
+    { id: 'class_11', name: 'Class 11 · ISC', desc: 'Shorter ISC-oriented set: Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC' },
   ];
 
   const handleClassChange = (classId) => {
@@ -218,7 +339,7 @@ export default function Settings() {
                 </div>
                 <div className="flex-1 text-left">
                   <h4 className="text-sm font-medium" style={{ color: cls.color }}>{cls.name}</h4>
-                  <p className="text-[10px] text-muted-foreground">{cls.desc}</p>
+                  <p className="text-[10px] text-muted-foreground">{cls.desc} · {lessonsForClass(cls.id)} lessons · {topicsForClass(cls.id)} topics</p>
                 </div>
                 {selectedClass === cls.id && <Check className="w-4 h-4 text-cyan-400" />}
               </button>
@@ -261,10 +382,24 @@ export default function Settings() {
           {[['privacy.html', 'Privacy policy'], ['terms.html', 'Terms of use'], ['accessibility.html', 'Accessibility'], ['security.html', 'Security'], ['contact.html', 'Contact']].map(([f, label]) => (
             <a key={f} href={`${import.meta.env.BASE_URL}${f}`} target="_blank" rel="noopener" className="text-cyan-500 font-semibold">{label}</a>
           ))}
-          <button onClick={() => navigate('/creator')} className="text-cyan-500 font-semibold">About us</button>
           <ReportButton label="Report a problem" className="!text-xs" />
         </div>
         <p className="text-[11px] text-muted-foreground mt-3">© {new Date().getFullYear()} Aryan · Made &amp; licensed by Aryan · All rights reserved</p>
+      </div>
+
+      {/* Export / import progress */}
+      <div className="glass-strong rounded-2xl p-5 animate-slide-up" style={{ animationDelay: '0.21s' }}>
+        <h3 className="font-bold text-sm">Your progress file</h3>
+        <p className="text-xs text-muted-foreground mt-1 mb-3">Download your progress as a JSON file to back it up or move it to another device. Importing replaces the progress saved on this device — you will be asked to confirm first.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={exportProgress} className="py-3 rounded-xl glass text-sm font-bold flex items-center justify-center gap-2 hover:text-cyan-500">
+            <Download className="w-4 h-4" /> Export progress
+          </button>
+          <button onClick={() => importRef.current?.click()} className="py-3 rounded-xl glass text-sm font-bold flex items-center justify-center gap-2 hover:text-cyan-500">
+            <Upload className="w-4 h-4" /> Import progress
+          </button>
+        </div>
+        <input ref={importRef} type="file" accept="application/json,.json" onChange={onImportFile} className="hidden" aria-hidden="true" tabIndex={-1} />
       </div>
 
       {/* Account Deletion */}
@@ -286,6 +421,23 @@ export default function Settings() {
         <LogOut className="w-5 h-5" />
         <span className="font-medium text-sm">{isGuest ? 'Exit Guest Mode' : 'Sign Out'}</span>
       </button>
+
+      {pendingImport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirm import">
+          <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setPendingImport(null)} />
+          <div className="relative glass-strong rounded-3xl p-6 max-w-sm w-full animate-scale-in">
+            <h3 className="font-bold text-lg text-center mb-2">Replace progress on this device?</h3>
+            <p className="text-sm text-muted-foreground text-center mb-4">
+              This file contains {pendingImport.summary}. Importing will overwrite the progress
+              currently saved on this device. This cannot be undone — export first if you want a backup.
+            </p>
+            <div className="flex gap-2">
+              <button onClick={() => setPendingImport(null)} className="flex-1 py-3 rounded-xl glass text-cyan-500 font-medium text-sm">Cancel</button>
+              <button onClick={confirmImport} className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-sm">Replace &amp; import</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Account Modal */}
       {showDeleteDialog && (

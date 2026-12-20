@@ -68,7 +68,7 @@ export default function ExamSeasonCard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold truncate">{plan.exam.name}</p>
-          <p className="text-[10px] text-muted-foreground">{plan.left === 0 ? 'Today — all the best! Stay calm and read every question twice.' : plan.left <= 6 ? 'Final week: full papers, no new chapters.' : `${plan.remaining} chapters to strengthen · about ${plan.perDay} a day`}</p>
+          <p className="text-[10px] text-muted-foreground">{plan.left === 0 ? 'Today — all the best! Stay calm and read every question twice.' : plan.left <= 6 ? 'Final week: full papers, no new chapters.' : `${plan.remaining} chapters to strengthen · about ${plan.perDay} a day${plan.feasible === false ? ' — that is a lot; focus on the weakest chapters first' : ''}`}</p>
         </div>
         <button onClick={() => setEditing(true)} aria-label="Change exam"><Settings2 className="w-4 h-4 text-muted-foreground" /></button>
       </div>

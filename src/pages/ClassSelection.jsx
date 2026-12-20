@@ -4,6 +4,7 @@ import { useApp } from '@/lib/AppContext';
 import { ArrowLeft, Check, Cpu } from 'lucide-react';
 
 import { LESSONS, PROJECTS } from '@/lib/pycourse/course';
+import { lessonsForClass } from '@/lib/counts';
 const LESSON_COUNT = LESSONS.length, PROJECT_COUNT = PROJECTS.length;
 
 export default function ClassSelection() {
@@ -12,12 +13,12 @@ export default function ClassSelection() {
   const [selecting, setSelecting] = useState(null);
 
   const classes = [
-    { id: 'class_6', name: 'Class 6', desc: 'Robots, circuits, AI basics & block coding', icon: '🧩', color: '#34D399', lessons: '11+ Lessons' },
-    { id: 'class_7', name: 'Class 7', desc: 'Sensors, actuators & data for AI', icon: '📡', color: '#38BDF8', lessons: '10+ Lessons' },
-    { id: 'class_8', name: 'Class 8', desc: 'Microcontrollers, motor drivers & Python', icon: '🛠️', color: '#F59E0B', lessons: '9+ Lessons' },
-    { id: 'class_9', name: 'Class 9', desc: 'Foundation of Robotics, Python, AI & Computing', icon: '🤖', color: '#00D2FF', lessons: '35+ Lessons' },
-    { id: 'class_10', name: 'Class 10', desc: 'Advanced Robotics, Python Libraries & ML', icon: '⚙️', color: '#818CF8', lessons: '29+ Lessons' },
-    { id: 'class_11', name: 'Class 11', desc: 'Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC', lessons: '30+ Lessons' },
+    { id: 'class_6', name: 'Class 6', desc: 'Robots, circuits, AI basics & block coding', icon: '🧩', color: '#34D399', lessons: `${lessonsForClass('class_6')} Lessons` },
+    { id: 'class_7', name: 'Class 7', desc: 'Sensors, actuators & data for AI', icon: '📡', color: '#38BDF8', lessons: `${lessonsForClass('class_7')} Lessons` },
+    { id: 'class_8', name: 'Class 8', desc: 'Microcontrollers, motor drivers & Python', icon: '🛠️', color: '#F59E0B', lessons: `${lessonsForClass('class_8')} Lessons` },
+    { id: 'class_9', name: 'Class 9', desc: 'Foundation of Robotics, Python, AI & Computing', icon: '🤖', color: '#00D2FF', lessons: `${lessonsForClass('class_9')} Lessons` },
+    { id: 'class_10', name: 'Class 10', desc: 'Advanced Robotics, Python Libraries & ML', icon: '⚙️', color: '#818CF8', lessons: `${lessonsForClass('class_10')} Lessons` },
+    { id: 'class_11', name: 'Class 11', desc: 'Mechanical Systems, Microcontrollers & Control', icon: '🔧', color: '#C084FC', lessons: `${lessonsForClass('class_11')} Lessons` },
   ];
 
   const handleSelect = (classId) => {

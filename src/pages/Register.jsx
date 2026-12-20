@@ -101,7 +101,7 @@ export default function Register() {
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
           Didn't receive the code?{" "}
-          <button onClick={handleResend} className="text-cyan-400 font-medium hover:underline">Resend</button>
+          <button onClick={handleResend} className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline">Resend</button>
         </p>
       </AuthLayout>
     );
@@ -111,11 +111,11 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title="Create your account"
-      subtitle="Sign up to get started"
+      subtitle="Free for Classes 6–11 — or continue as guest, no sign-up needed"
       footer={!accountsEnabled ? null :
         <>
           Already have an account?{" "}
-          <Link to="/login" className="text-cyan-400 font-medium hover:underline">Log in</Link>
+          <Link to="/login" className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline">Log in</Link>
         </>
       }
     >

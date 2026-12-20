@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { REWARD_SHOP, MYSTERY_BOXES, equippedItems } from '@/lib/gamification';
 import { Coins, Gift, Check, Lock, Sparkles, Zap, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/use-toast';
 import Confetti from '@/components/learning/Confetti';
 import { getPhotoAvatar, savePhotoAvatar } from '@/lib/photoAvatar';
 import AvatarBadge from '@/components/AvatarBadge';
+import { affordability, mysteryBoxStats } from '@/lib/prices';
 
 const TABS = [
   { id: 'avatar', label: 'Avatars' },
@@ -45,10 +46,18 @@ export default function Shop({ classId, hideBack = false }) {
   const [tab, setTab] = useState('avatar');
   const [confirmItem, setConfirmItem] = useState(null);
   const [boxResult, setBoxResult] = useState(null);
+  const [confirmBox, setConfirmBox] = useState(null);
   const [, setPhotoTick] = useState(0);   // redraw the badge after a new photo
   const fileRef = useRef(null);
 
   const items = REWARD_SHOP.filter(i => i.type === tab);
+
+  useEffect(() => {
+    if (!confirmItem && !boxResult && !confirmBox) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setConfirmItem(null); setBoxResult(null); setConfirmBox(null); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmItem, boxResult, confirmBox]);
 
   const pickPhoto = () => fileRef.current?.click();
 
@@ -90,10 +99,13 @@ export default function Shop({ classId, hideBack = false }) {
   };
 
   const openBox = (box) => {
-    if (coins < box.cost) {
-      toast({ title: 'Not enough coins yet', description: `You need ${box.cost - coins} more coins.` });
-      return;
-    }
+    if (!affordability(coins, box.cost).affordable) return; // button is disabled with the reason shown
+    setConfirmBox(box); // odds + expected value are shown before any coins move
+  };
+
+  const confirmOpenBox = () => {
+    const box = confirmBox;
+    setConfirmBox(null);
     const res = buyMysteryBox(selectedClass, box.id);
     if (res) setBoxResult(res);
   };
@@ -142,10 +154,12 @@ export default function Shop({ classId, hideBack = false }) {
           {items.map(item => {
             const isOwned = item.cost === 0 || owned.includes(item.id);
             const isEquipped = equipped[item.type]?.id === item.id;
-            const affordable = coins >= item.cost;
+            const { affordable, need } = affordability(coins, item.cost);
+            const locked = !isOwned && !affordable;
             return (
-              <button key={item.id} onClick={() => handleItem(item)}
-                className={`glass-strong rounded-2xl p-4 flex flex-col items-center gap-2 transition-all hover:scale-[1.02] ${isEquipped ? 'ring-2 ring-cyan-400' : ''}`}>
+              <button key={item.id} onClick={() => handleItem(item)} disabled={locked}
+                aria-label={locked ? `${item.name}, ${item.cost} coins. Need ${need} more coins` : undefined}
+                className={`glass-strong rounded-2xl p-4 flex flex-col items-center gap-2 transition-all ${locked ? 'opacity-60 cursor-not-allowed' : 'hover:scale-[1.02]'} ${isEquipped ? 'ring-2 ring-cyan-400' : ''}`}>
                 <div className="h-14 flex items-center justify-center"><ItemPreview item={item} /></div>
                 {item.type !== 'title' && <p className="text-xs font-bold text-center">{item.name}</p>}
                 {isEquipped ? (
@@ -155,6 +169,7 @@ export default function Shop({ classId, hideBack = false }) {
                 ) : (
                   <span className={`text-[11px] font-bold flex items-center gap-1 ${affordable ? 'text-yellow-400' : 'text-muted-foreground'}`}>
                     {affordable ? <Coins className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />} {item.cost}
+                    {!affordable && <span className="font-semibold">· Need {need} more coins</span>}
                   </span>
                 )}
               </button>
@@ -163,24 +178,35 @@ export default function Shop({ classId, hideBack = false }) {
         </div>
       ) : (
         <div className="space-y-3">
-          {MYSTERY_BOXES.map(box => (
+          {MYSTERY_BOXES.map(box => {
+            const stats = mysteryBoxStats(box);
+            const { affordable, need } = affordability(coins, box.cost);
+            return (
             <div key={box.id} className="glass-strong rounded-2xl p-4 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: `${box.color}25` }}>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ background: `${box.color}25` }}>
                 <Gift className="w-7 h-7" style={{ color: box.color }} />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm">{box.name}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  {box.rewards.map(r => `${r.min}–${r.max} ${r.type === 'xp' ? 'XP' : 'coins'}`).join(' + ')}
+                  Always gives {stats.coinRange[0]}–{stats.coinRange[1]} coins + {stats.xpRange[0]}–{stats.xpRange[1]} XP, every amount in the range equally likely.
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  On average: about {Math.round(stats.expectedCoins)} coins + {Math.round(stats.expectedXp)} XP back for {box.cost} coins —
+                  that is about {Math.abs(Math.round(stats.netCoins))} coins {stats.netCoins < 0 ? 'less than you paid' : 'more than you paid'}.
+                  {stats.breakEvenChance === 0 ? ' You can never get all your coins back; you are trading coins for XP.' : ` Chance of getting your coins back: ${Math.round(stats.breakEvenChance * 100)}%.`}
                 </p>
               </div>
-              <button onClick={() => openBox(box)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 ${coins >= box.cost ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white' : 'glass text-muted-foreground'}`}>
-                <Coins className="w-3.5 h-3.5" /> {box.cost}
+              <button onClick={() => openBox(box)} disabled={!affordable}
+                aria-label={affordable ? `Open ${box.name} for ${box.cost} coins` : `${box.name}, ${box.cost} coins. Need ${need} more coins`}
+                className={`px-3 py-2 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 shrink-0 ${affordable ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white' : 'glass text-muted-foreground opacity-60 cursor-not-allowed'}`}>
+                <span className="flex items-center gap-1"><Coins className="w-3.5 h-3.5" /> {box.cost}</span>
+                {!affordable && <span className="text-[10px] font-semibold">Need {need} more coins</span>}
               </button>
             </div>
-          ))}
-          <p className="text-[11px] text-muted-foreground text-center">Every box always gives XP and some coins back.</p>
+            );
+          })}
+          <p className="text-[11px] text-muted-foreground text-center">Every box always gives XP and some coins back, but on average you get fewer coins back than the box costs — boxes trade coins for XP.</p>
         </div>
       )}
 
@@ -197,6 +223,29 @@ export default function Shop({ classId, hideBack = false }) {
           </div>
         </div>
       )}
+
+      {confirmBox && (() => {
+        const stats = mysteryBoxStats(confirmBox);
+        return (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Open ${confirmBox.name}?`} onClick={() => setConfirmBox(null)}>
+          <div className="bg-background border border-border rounded-2xl p-5 w-full max-w-xs text-center" onClick={e => e.stopPropagation()}>
+            <Gift className="w-10 h-10 mx-auto mb-2" style={{ color: confirmBox.color }} />
+            <h3 className="font-bold mb-1">Open {confirmBox.name}?</h3>
+            <p className="text-xs text-muted-foreground mb-2">
+              Costs {confirmBox.cost} coins (you will have {coins - confirmBox.cost} left).
+              You always get {stats.coinRange[0]}–{stats.coinRange[1]} coins + {stats.xpRange[0]}–{stats.xpRange[1]} XP back,
+              about {Math.round(stats.expectedCoins)} coins + {Math.round(stats.expectedXp)} XP on average —
+              about {Math.abs(Math.round(stats.netCoins))} coins {stats.netCoins < 0 ? 'less than you paid' : 'more than you paid'}.
+              {stats.breakEvenChance === 0 ? ' You cannot get all your coins back.' : ''}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => setConfirmBox(null)} className="py-2.5 rounded-xl glass text-sm font-bold">Cancel</button>
+              <button onClick={confirmOpenBox} className="py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold">Open box</button>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
 
       {boxResult && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setBoxResult(null)}>

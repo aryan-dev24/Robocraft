@@ -4,7 +4,8 @@ import { formatClass } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
 import { getMode } from '@/lib/adaptive';
-import { getAllLessons, getRecommendedLessons, getRecommendedProjects, getTotalLessons, getSubjects} from '@/lib/curriculum';
+import { getAllLessons, getRecommendedLessons, getRecommendedProjects, getSubjects} from '@/lib/curriculum';
+import { lessonsForClass } from '@/lib/counts';
 import { getLevel, BADGES } from '@/lib/gamification';
 import AvatarBadge from '@/components/AvatarBadge';
 import { WeeklyChallengeCard } from '@/pages/Leaderboard';
@@ -26,7 +27,7 @@ export default function Home() {
   const allLessons = getAllLessons(selectedClass);
   const recommended = getRecommendedLessons(selectedClass, progress.completedLessons);
   const recommendedProjects = getRecommendedProjects(selectedClass);
-  const totalLessons = getTotalLessons(selectedClass);
+  const totalLessons = lessonsForClass(selectedClass);
   const subjects = getSubjects(selectedClass);
   const completionRate = totalLessons > 0 ? Math.round((progress.completedLessons.length / totalLessons) * 100) : 0;
   const levelInfo = getLevel(progress.xp || 0);
@@ -182,7 +183,7 @@ export default function Home() {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-slide-up" style={{ animationDelay: '0.05s' }}>
-        <div className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform cursor-pointer">
+        <button onClick={() => navigate('/progress')} title="See your progress" className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform text-left">
           <div className="w-9 h-9 rounded-xl bg-cyan-500/15 flex items-center justify-center">
             <Zap className="w-4 h-4 text-cyan-400" />
           </div>
@@ -190,8 +191,8 @@ export default function Home() {
             <p className="text-[10px] text-muted-foreground">XP</p>
             <p className="text-base font-bold text-cyan-400">{progress.xp || 0}</p>
           </div>
-        </div>
-        <div className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform cursor-pointer">
+        </button>
+        <button onClick={() => navigate('/progress')} title="See your streak" className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform text-left">
           <div className="w-9 h-9 rounded-xl bg-orange-500/15 flex items-center justify-center">
             <Flame className="w-4 h-4 text-orange-400" />
           </div>
@@ -199,8 +200,8 @@ export default function Home() {
             <p className="text-[10px] text-muted-foreground">Streak</p>
             <p className="text-base font-bold text-orange-400">{progress.streak || 0} <span className="text-[10px]">days</span></p>
           </div>
-        </div>
-        <div onClick={() => navigate('/shop')} role="button" title="Spend coins in the Reward Shop" className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform cursor-pointer">
+        </button>
+        <button onClick={() => navigate('/shop')} title="Spend coins in the Reward Shop" className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform text-left">
           <div className="w-9 h-9 rounded-xl bg-yellow-500/15 flex items-center justify-center">
             <Coins className="w-4 h-4 text-yellow-400" />
           </div>
@@ -208,8 +209,8 @@ export default function Home() {
             <p className="text-[10px] text-muted-foreground">Coins · Shop ›</p>
             <p className="text-base font-bold text-yellow-400">{progress.coins || 0}</p>
           </div>
-        </div>
-        <div className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform cursor-pointer">
+        </button>
+        <button onClick={() => navigate('/learn')} title="Open lessons" className="glass rounded-2xl p-3 flex items-center gap-2.5 hover:scale-[1.02] transition-transform text-left">
           <div className="w-9 h-9 rounded-xl bg-green-500/15 flex items-center justify-center">
             <BookOpen className="w-4 h-4 text-green-400" />
           </div>
@@ -217,7 +218,7 @@ export default function Home() {
             <p className="text-[10px] text-muted-foreground">Lessons</p>
             <p className="text-base font-bold text-green-400">{progress.completedLessons?.length || 0}/{totalLessons}</p>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Progress Ring + Continue Learning */}
@@ -278,7 +279,7 @@ export default function Home() {
       <DailyMissions />
 
       {/* Weekly challenge -> its challenge page */}
-      <div role="button" onClick={() => navigate('/weekly-challenge')} className="cursor-pointer animate-slide-up">
+      <div role="button" tabIndex={0} aria-label="Open weekly challenge" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/weekly-challenge'); } }} onClick={() => navigate('/weekly-challenge')} className="cursor-pointer animate-slide-up">
         <WeeklyChallengeCard compact />
       </div>
 

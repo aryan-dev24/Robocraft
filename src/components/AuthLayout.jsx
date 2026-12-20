@@ -16,7 +16,7 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
             <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="RoboCraft logo" className="relative w-20 h-20 drop-shadow-xl animate-float" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight gradient-text">RoboCraft</h1>
-          <p className="text-sm text-cyan-400/80 mt-1.5 font-medium">Learn Robotics. Build Robots. Control Them.</p>
+          <p className="text-sm text-cyan-700 dark:text-cyan-300 mt-1.5 font-semibold">Learn Robotics. Build Robots. Control Them.</p>
         </div>
 
         {/* Card */}
@@ -29,11 +29,16 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
         {footer && (
           <p className="text-center text-sm text-muted-foreground mt-5">{footer}</p>
         )}
-        <Link to="/creator" className="mt-5 mx-auto w-fit flex items-center gap-2 glass rounded-full pl-1 pr-3 py-1 text-xs text-muted-foreground hover:text-cyan-400 transition-colors">
+        <Link to="/creator" className="mt-5 mx-auto w-fit flex items-center gap-2 glass rounded-full pl-1 pr-3 py-1 text-xs font-medium text-foreground/85 hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors">
           <img src={`${import.meta.env.BASE_URL}about-photo.jpg`} alt="" className="w-6 h-6 rounded-full object-cover ring-2 ring-cyan-500" />
           Made by Aryan · About
         </Link>
-        <p className="text-center text-[10px] text-muted-foreground/80 mt-2">© {new Date().getFullYear()} RoboCraft · Licensed by Aryan</p>
+        <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-4 text-xs font-semibold">
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} className="text-cyan-700 dark:text-cyan-300 hover:underline">Privacy policy</a>
+          <a href={`${import.meta.env.BASE_URL}terms.html`} className="text-cyan-700 dark:text-cyan-300 hover:underline">Terms of use</a>
+          <a href={`${import.meta.env.BASE_URL}contact.html`} className="text-cyan-700 dark:text-cyan-300 hover:underline">Contact</a>
+        </nav>
+        <p className="text-center text-[11px] text-foreground/75 mt-2">© {new Date().getFullYear()} RoboCraft · Licensed by Aryan</p>
       </div>
     </div>
   );

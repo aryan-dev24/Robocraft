@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useTransform, useSpring, useMotionValue, useInView, useReducedMotion, animate } from 'framer-motion';
 import { ArrowLeft, ChevronDown, Sparkles, Mail, Github, X, Copy, Check } from 'lucide-react';
 import { useApp } from '@/lib/AppContext';
+import { totalLessons, classCount, pythonLessonCount, classCounts } from '@/lib/counts';
 
 const BASE = import.meta.env.BASE_URL;
 const EASE = [0.16, 1, 0.3, 1];
@@ -214,10 +215,12 @@ const Reveal = ({ children, delay = 0, className = '' }) => (
   <motion.div className={className} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.9, delay, ease: EASE }}>{children}</motion.div>
 );
 
+// Derived from the curriculum itself (src/lib/counts.js) — never hard-coded,
+// so these numbers cannot drift from the lessons that actually exist.
 const STATS = [
-  [105, '', '+', 'Robotics & AI lessons'],
-  [3, '', '', 'Classes: 9, 10 and 11'],
-  [32, '', '', 'Python lessons, beginner to advanced'],
+  [totalLessons, '', '', 'Robotics, AI & Computing lessons'],
+  [classCount, '', '', 'Classes: 6, 7, 8, 9, 10 and 11'],
+  [pythonLessonCount, '', '', 'Python lessons, beginner to advanced'],
   [100, '', '%', 'Free, no ads of our own'],
 ];
 
@@ -283,8 +286,8 @@ function ContactCard({ onClose }) {
 }
 
 const FEATURES = [
-  ['📚', 'Robotics & AI lessons', 'Classes 9 to 11 in simple language, with practice papers for the CISCE Robotics and AI courses.'],
-  ['🐍', 'Learn Python', '32 lessons from beginner to advanced, Hindi videos, quizzes and projects.'],
+  ['📚', 'Robotics & AI lessons', 'Classes 6 to 11 in simple language. Classes 9–10 follow ICSE and Class 11 the ISC Robotics and AI courses, with practice papers.'],
+  ['🐍', 'Learn Python', `${pythonLessonCount} lessons from beginner to advanced, Hindi videos, quizzes and projects.`],
   ['🛠️', '3D Design Studio', 'Build robots from realistic parts and test them in a 3D arena.'],
   ['⚡', 'Circuit lab', 'Wire up circuits and see them work, safely, on your phone.'],
   ['📝', 'Practical file practice', 'Draft a practice scaffold for your practical file, then write, run and verify each program yourself.'],
@@ -357,6 +360,18 @@ export default function About() {
             <p className="text-[11px] sm:text-xs text-slate-400 mt-1">{label}</p>
           </Spot>
         ))}
+      </section>
+
+      <section className="max-w-3xl mx-auto px-6 pb-16">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+          {classCounts.map(c => (
+            <div key={c.id} className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
+              <p className="text-sm font-bold">{c.id.replace('class_', 'Class ')}</p>
+              <p className="text-[11px] text-slate-400">{c.lessons} lessons · {c.topics} topics</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-slate-500 mt-2 text-center">Class 11 is a shorter, ISC-oriented set focused on mechanical systems, microcontrollers and control.</p>
       </section>
 
       {/* ── WHAT'S INSIDE ── */}

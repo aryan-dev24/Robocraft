@@ -32,3 +32,48 @@ export function estimateBOM(components = []) {
 }
 
 export const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+// ── Reward Shop maths (pure, so the odds shown are the odds paid) ──────────
+
+/** Can the student afford `cost` with `coins`? If not, how many more? */
+export function affordability(coins, cost) {
+  const have = Math.max(0, Number(coins) || 0);
+  const price = Math.max(0, Number(cost) || 0);
+  return { affordable: have >= price, need: Math.max(0, price - have) };
+}
+
+/**
+ * Honest mystery-box disclosure. Each reward is a uniform whole number in
+ * [min, max] (see openMysteryBox in gamification.js), so the expected value
+ * is the midpoint and the chance of getting your coins back can be counted
+ * exactly. Boxes are coin-negative on average by design: you trade coins
+ * for XP. `netCoins` is negative for every current box — say so in the UI.
+ */
+export function mysteryBoxStats(box) {
+  const rewards = box?.rewards || [];
+  const cost = Math.max(0, Number(box?.cost) || 0);
+  const sum = (type, f) => rewards.filter(r => r.type === type).reduce((s, r) => s + f(r), 0);
+  const expectedCoins = sum('coins', r => (r.min + r.max) / 2);
+  const expectedXp = sum('xp', r => (r.min + r.max) / 2);
+  // Exact distribution of total coins returned (convolution of uniforms).
+  let dist = new Map([[0, 1]]);
+  for (const r of rewards.filter(x => x.type === 'coins')) {
+    const next = new Map();
+    const n = r.max - r.min + 1;
+    for (const [total, p] of dist) {
+      for (let v = r.min; v <= r.max; v++) next.set(total + v, (next.get(total + v) || 0) + p / n);
+    }
+    dist = next;
+  }
+  let breakEvenChance = 0; // coins back >= cost
+  for (const [total, p] of dist) if (total >= cost) breakEvenChance += p;
+  return {
+    cost,
+    expectedCoins,
+    expectedXp,
+    netCoins: expectedCoins - cost,
+    coinRange: [sum('coins', r => r.min), sum('coins', r => r.max)],
+    xpRange: [sum('xp', r => r.min), sum('xp', r => r.max)],
+    breakEvenChance,
+  };
+}

@@ -71,7 +71,13 @@ export default function Community() {
       </div>
 
       {!signedIn ? (
-        <p className="glass-strong rounded-2xl p-4 text-sm">Sign in to share a photo of your robot and see the gallery.</p>
+        <div className="glass-strong rounded-2xl p-4 text-sm space-y-3">
+          <p>You're browsing as a guest. Sign in to share a photo of your robot and see the gallery — or keep learning as a guest, your progress stays on this device.</p>
+          <div className="flex gap-2">
+            <a href={`${import.meta.env.BASE_URL}login`} className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold">Sign in</a>
+            <a href={`${import.meta.env.BASE_URL}`} className="px-4 py-2 rounded-xl glass text-xs font-bold">Continue as guest</a>
+          </div>
+        </div>
       ) : (
         <>
           <section className="glass-strong rounded-2xl p-4 space-y-3">

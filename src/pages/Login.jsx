@@ -12,6 +12,14 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2, UserRound } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
+// "Welcome back" only for someone who has actually been here before.
+const isReturningVisitor = () => {
+  try {
+    if (localStorage.getItem('robocraft_guest_session')) return true;
+    return Object.keys(localStorage).some(k => k.startsWith('robocraft_progress_') || k.startsWith('robocraft_class_'));
+  } catch { return false; }
+};
+
 export default function Login() {
   const navigate = useNavigate();
   const { continueAsGuest } = useAuth();
@@ -47,12 +55,12 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title={isReturningVisitor() ? "Welcome back" : "Welcome to RoboCraft"}
+      subtitle={isReturningVisitor() ? "Log in to your account" : "Free Robotics, AI & Python for Classes 6–11. Continue as guest, or sign in."}
       footer={!accountsEnabled ? null :
         <>
           Don't have an account?{" "}
-          <Link to="/register" className="text-cyan-400 font-medium hover:underline">
+          <Link to="/register" className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline">
             Create one
           </Link>
         </>
@@ -107,7 +115,7 @@ export default function Login() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="password" className="text-muted-foreground">Password</Label>
-            <Link to="/forgot-password" className="text-xs text-cyan-400 hover:underline">
+            <Link to="/forgot-password" className="text-xs text-cyan-700 dark:text-cyan-300 font-semibold hover:underline">
               Forgot password?
             </Link>
           </div>

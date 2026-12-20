@@ -33,6 +33,15 @@ export default function Layout() {
     return () => clearTimeout(t);
   }, []);
 
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen && !showMoreHint) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setMoreOpen(false); setShowMoreHint(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen, showMoreHint]);
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
@@ -41,15 +50,18 @@ export default function Layout() {
 
   const tabState = useRef({});
 
+  // Every route maps to the tab it belongs to, sub-pages included, so the
+  // highlighted tab always matches where the student actually is.
   const getActiveTab = (pathname) => {
-    if (pathname.startsWith('/learn') || pathname.startsWith('/lesson') || pathname.startsWith('/quiz')) return '/learn';
-    if (pathname.startsWith('/project')) return '/projects';
-    if (['/build', '/lab', '/arena', '/design', '/mechanisms', '/challenges', '/assessment'].some(x => pathname.startsWith(x))) return '/build';
-    if (pathname.startsWith('/shop')) return '/shop';
-    if (pathname.startsWith('/community')) return '/community';
-    if (pathname.startsWith('/progress') || pathname.startsWith('/weekly-challenge')) return '/progress';
+    const seg = pathname.split('/')[1] || '';
     if (pathname === '/') return '/';
-    return null; // settings, mentor, revision, search, challenges: no tab highlighted
+    if (['learn', 'lesson', 'quiz', 'revision', 'exam', 'diagrams', 'problems', 'search', 'story', 'mentor'].includes(seg)) return '/learn';
+    if (['build', 'lab', 'arena', 'design', 'mechanisms', 'challenges', 'assessment', 'tools', 'python', 'pyproject'].includes(seg)) return '/build';
+    if (seg === 'projects' || seg === 'project') return '/projects';
+    if (seg === 'community') return '/community';
+    if (seg === 'shop') return '/shop';
+    if (['progress', 'weekly-challenge', 'leaderboard'].includes(seg)) return '/progress';
+    return null; // settings: highlighted on the settings button instead
   };
 
   const activeTab = useMemo(() => getActiveTab(location.pathname), [location.pathname]);
@@ -104,7 +116,7 @@ export default function Layout() {
     { path: '/projects', label: 'Projects', icon: FolderGit2 },
     { path: '/community', label: 'Gallery', icon: Camera },
   ];
-  const moreActive = moreNav.some(m => location.pathname.startsWith(m.path));
+  const moreActive = activeTab === '/projects' || activeTab === '/community';
 
   return (
     <div className="min-h-screen animated-bg grid-pattern isolate">
@@ -133,7 +145,8 @@ export default function Layout() {
             <button
               onClick={() => navigate('/settings')}
               aria-label="Settings"
-              className="w-8 h-8 rounded-full glass flex items-center justify-center text-cyan-400 hover:neon-glow transition-all"
+              aria-current={location.pathname === '/settings' ? 'page' : undefined}
+              className={`w-8 h-8 rounded-full glass flex items-center justify-center text-cyan-400 hover:neon-glow transition-all ${location.pathname === '/settings' ? 'ring-2 ring-cyan-400 neon-glow' : ''}`}
             >
               <SettingsIcon className="w-4 h-4" />
             </button>
@@ -158,6 +171,7 @@ export default function Layout() {
             return (
               <button
                 key={item.path}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => handleTabClick(item.path)}
                 className={`flex flex-col items-center gap-1 px-1 sm:px-3 py-1.5 rounded-xl transition-all duration-300 ${
                   active ? 'text-cyan-400 scale-110' : 'text-muted-foreground hover:text-cyan-400/70'
@@ -173,6 +187,9 @@ export default function Layout() {
           <button
             onClick={() => setMoreOpen(true)}
             aria-label="More screens"
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-current={moreActive ? 'page' : undefined}
             className={`flex flex-col items-center gap-1 px-1 sm:px-3 py-1.5 rounded-xl transition-all duration-300 ${moreActive ? 'text-cyan-400' : 'text-muted-foreground hover:text-cyan-400/70'}`}
           >
             <div className={`p-1.5 rounded-lg transition-all ${moreActive ? 'glass neon-glow' : ''}`}>
@@ -185,7 +202,7 @@ export default function Layout() {
 
       {/* More: Projects and Gallery */}
       {moreOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40" onClick={() => setMoreOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-black/40" role="dialog" aria-modal="true" aria-label="More screens" onClick={() => setMoreOpen(false)}>
           <div className="absolute bottom-0 left-0 right-0 glass-strong rounded-t-3xl p-5" style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
             <div className="w-10 h-1 rounded-full bg-muted mx-auto mb-4" />
             <p className="font-bold mb-3">More</p>
@@ -195,8 +212,9 @@ export default function Layout() {
                 return (
                   <button
                     key={item.path}
+                    aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined}
                     onClick={() => { setMoreOpen(false); navigate(item.path); window.scrollTo(0, 0); }}
-                    className="glass rounded-2xl p-4 flex items-center gap-3 text-left"
+                    className={`glass rounded-2xl p-4 flex items-center gap-3 text-left ${location.pathname.startsWith(item.path) ? 'ring-2 ring-cyan-400' : ''}`}
                   >
                     <Icon className="w-5 h-5 text-cyan-400" />
                     <span className="font-semibold text-sm">{item.label}</span>

@@ -2,7 +2,7 @@ import lazyRetry from '@/lib/lazyRetry';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate} from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation} from 'react-router-dom';
 import { Suspense, useState, useEffect } from 'react';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -57,6 +57,7 @@ const BuildHub = lazyRetry(() => import('@/pages/BuildHub'));
 const RobotQuiz = lazyRetry(() => import('@/pages/RobotQuiz'));
 const PythonCourse = lazyRetry(() => import('@/pages/PythonCourse'));
 const About = lazyRetry(() => import('@/pages/About'));
+const Landing = lazyRetry(() => import('@/pages/Landing'));
 import CreatorToast from '@/components/CreatorToast';
 
 function PageLoading() {
@@ -67,9 +68,21 @@ function PageLoading() {
   );
 }
 
+// First-time visitor at "/": no guest session, class choice, saved progress or
+// landing entry yet -> public landing. Mirrors isFirstVisit() in pages/Landing
+// (kept inline so the landing chunk stays lazy). Deep links are unaffected.
+const isFirstVisit = () => {
+  try {
+    if (localStorage.getItem('robocraft_landing_seen')) return false;
+    if (localStorage.getItem('robocraft_guest_session')) return false;
+    return !Object.keys(localStorage).some(k => k.startsWith('robocraft_progress_') || k.startsWith('robocraft_class_'));
+  } catch { return false; }
+};
+
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, isAuthenticated } = useAuth();
   const { badgePopup, setBadgePopup, levelPopup, setLevelPopup, selectedClass } = useApp();
+  const { pathname } = useLocation();
   const pro = isPro(selectedClass);
   // Pro mode: no full-screen celebrations, just a quiet note.
   useEffect(() => {
@@ -105,6 +118,14 @@ const AuthenticatedApp = () => {
       navigateToLogin();
       return null;
     }
+  }
+
+  if (pathname === '/' && !isAuthenticated && isFirstVisit()) {
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <Landing />
+      </Suspense>
+    );
   }
 
   return (
