@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
 import { equippedItems, weekId, weeklyChallengeStatus } from '@/lib/gamification';
 import { formatClass } from '@/lib/utils';
+import { isLeaderboardClass, leaderboardNotice } from '@/lib/leaderboardEligibility';
 import BackButton from '@/components/BackButton';
 import { toast } from '@/components/ui/use-toast';
 import { Medal, Pencil, EyeOff, Eye, Users, Loader2, Coins, Check, ShieldCheck, RefreshCw, Share2 } from 'lucide-react';
@@ -63,9 +64,13 @@ export default function Leaderboard() {
   const [saving, setSaving] = useState(false);
 
   const signedIn = !!user && !isGuest;
+  // Classes 6–8 have no leaderboard (Firestore rules accept 9–11 only):
+  // never publish or fetch a board for them, and say so on screen instead
+  // of showing an empty board that looks like nobody has scored.
+  const eligible = isLeaderboardClass(selectedClass);
 
   const load = useCallback(async () => {
-    if (!signedIn) { setLoading(false); return; }
+    if (!signedIn || !eligible) { setLoading(false); return; }
     setLoading(true); setError('');
     try {
       const lb = await import('@/api/leaderboard');
@@ -78,11 +83,12 @@ export default function Leaderboard() {
     } finally {
       setLoading(false);
     }
-  }, [signedIn, selectedClass, week, myWeekXp, avatar]);
+  }, [signedIn, eligible, selectedClass, week, myWeekXp, avatar]);
 
   useEffect(() => { load(); }, [load]);
 
   const save = async (changes) => {
+    if (!eligible) { toast({ title: leaderboardNotice(selectedClass) }); return; }
     setSaving(true);
     try {
       const lb = await import('@/api/leaderboard');
@@ -128,14 +134,19 @@ export default function Leaderboard() {
         <div className="w-11 h-11 rounded-2xl bg-pink-500/15 flex items-center justify-center"><Medal className="w-5 h-5 text-pink-400" /></div>
         <div className="flex-1">
           <h1 className="text-xl font-bold">Leaderboard</h1>
-          <p className="text-xs text-muted-foreground">{formatClass(selectedClass)} · XP earned this week (resets every Monday)</p>
+          <p className="text-xs text-muted-foreground">{eligible ? `${formatClass(selectedClass)} · XP earned this week (resets every Monday)` : 'For Classes 9–11 · XP earned this week'}</p>
         </div>
-        {signedIn && <button onClick={load} className="p-2 rounded-lg glass tap-target" aria-label="Refresh"><RefreshCw className="w-4 h-4 text-muted-foreground" /></button>}
+        {signedIn && eligible && <button onClick={load} className="p-2 rounded-lg glass tap-target" aria-label="Refresh"><RefreshCw className="w-4 h-4 text-muted-foreground" /></button>}
       </div>
 
       <WeeklyChallengeCard />
 
-      {!signedIn ? (
+      {!eligible ? (
+        <div className="glass-strong rounded-2xl p-5 text-center">
+          <p className="text-sm font-bold mb-1">Leaderboard is for Classes 9–11</p>
+          <p className="text-xs text-muted-foreground">{leaderboardNotice(selectedClass)} When you reach Class 9, sign in and your weekly XP can appear here under a nickname.</p>
+        </div>
+      ) : !signedIn ? (
         <div className="glass-strong rounded-2xl p-5 text-center">
           <p className="text-sm font-bold mb-1">Sign in to join the leaderboard</p>
           <p className="text-xs text-muted-foreground mb-3">Compete with other students using a nickname. Your name and email are never shown.</p>

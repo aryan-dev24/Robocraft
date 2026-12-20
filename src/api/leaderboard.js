@@ -3,6 +3,11 @@
 // Never names or emails. Students can hide themselves at any time.
 import { fb } from '@/api/firebase';
 import { accountsEnabled } from '@/lib/features';
+import {
+  isLeaderboardClass, leaderboardNotice, leaderboardPublishData, boardId,
+} from '@/lib/leaderboardEligibility';
+
+export { isLeaderboardClass, leaderboardNotice, boardId };
 
 const COL = 'leaderboard';
 const ADJ = ['Swift', 'Bright', 'Clever', 'Turbo', 'Mighty', 'Quantum', 'Rapid', 'Brave', 'Cosmic', 'Neon', 'Solar', 'Pixel', 'Smart', 'Steady', 'Electric'];
@@ -30,7 +35,6 @@ export function checkNickname(nick) {
   return '';
 }
 
-export const boardId = (classId, week) => `${classId}_${week}`;
 
 async function ctx() {
   if (!accountsEnabled) return null;
@@ -52,28 +56,32 @@ export async function getMyEntry() {
   return data;
 }
 
-/** Save this week's score (skipped while hidden). */
+/**
+ * Save this week's score (skipped while hidden).
+ * Classes 6–8 are not on the leaderboard (the Firestore rules only accept
+ * Classes 9–11): nothing is written for them and the result says so, instead
+ * of a publish the server silently rejects.
+ * @returns {{ published: boolean, reason?: string }}
+ */
 export async function publishScore({ classId, week, weekXp, avatar }) {
+  if (!isLeaderboardClass(classId)) return { published: false, reason: 'ineligible-class' };
   const c = await ctx();
-  if (!c) return;
+  if (!c) return { published: false, reason: 'signed-out' };
   const me = await getMyEntry();
-  if (!me) return;
-  const data = {
-    nickname: me.nickname,
-    avatar: String(avatar || '🤖').slice(0, 8),
-    classId,
-    board: me.hidden ? '' : boardId(classId, week),
-    weekXp: Math.max(0, Math.min(50000, Math.round(weekXp || 0))),
-    group: me.group || '',
-    hidden: !!me.hidden,
-    updated: new Date().toISOString(),
-  };
+  if (!me) return { published: false, reason: 'signed-out' };
+  const data = leaderboardPublishData({ me, classId, week, weekXp, avatar });
+  if (!data) return { published: false, reason: 'ineligible-class' };
   await c.F.setDoc(c.F.doc(c.db, COL, c.uid), data);
   myCache = { uid: c.uid, data };
+  return { published: true };
 }
 
 /** Change nickname / hidden / group code. */
 export async function updateMyEntry(changes, current) {
+  // Nickname/hidden/group live on the published entry, so they can only be
+  // saved from an eligible class — say that plainly rather than letting the
+  // server reject the write.
+  if (!isLeaderboardClass(current?.classId)) throw new Error(leaderboardNotice(current?.classId));
   const c = await ctx();
   if (!c) throw new Error('Sign in to join the leaderboard.');
   const me = { ...(await getMyEntry()), ...changes };
@@ -84,13 +92,16 @@ export async function updateMyEntry(changes, current) {
 /** Everyone on this week's board for a class, highest XP first. */
 export async function fetchBoard(classId, week) {
   const c = await ctx();
-  if (!c) return { signedIn: false, rows: [] };
+  if (!c) return { signedIn: false, eligible: isLeaderboardClass(classId), rows: [] };
+  // No board exists for Classes 6–8; an empty rows list would look like
+  // "nobody has scored yet", so report ineligibility instead of querying.
+  if (!isLeaderboardClass(classId)) return { signedIn: true, uid: c.uid, eligible: false, rows: [] };
   const q = c.F.query(c.F.collection(c.db, COL), c.F.where('board', '==', boardId(classId, week)), c.F.limit(500));
   const snap = await c.F.getDocs(q);
   const rows = snap.docs.map(d => ({ id: d.id, me: d.id === c.uid, ...d.data() }))
     .filter(r => !r.hidden && r.weekXp > 0)
     .sort((a, b) => b.weekXp - a.weekXp);
-  return { signedIn: true, uid: c.uid, rows };
+  return { signedIn: true, uid: c.uid, eligible: true, rows };
 }
 
 // ── High-fives ──────────────────────────────────────────────────────────────

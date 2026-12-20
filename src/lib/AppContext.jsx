@@ -8,6 +8,7 @@ import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from 
 import { toast } from '@/components/ui/use-toast';
 import { payOnce, awardDailyMissions } from '@/lib/rewards';
 import { mergeClass } from '@/lib/mergeProgress';
+import { isLeaderboardClass } from '@/lib/leaderboardEligibility';
 
 const AppContext = createContext();
 
@@ -97,11 +98,13 @@ export const AppProvider = ({ children }) => {
     else root.setAttribute('data-accent', accentValue);
   }, [accentValue]);
 
-  // Weekly leaderboard: share this week's XP (nickname only) for signed-in students.
+  // Weekly leaderboard: share this week's XP (nickname only) for signed-in
+  // students in Classes 9–11. Classes 6–8 are not published at all (the
+  // Firestore rules reject them) — the Leaderboard screen explains that.
   const weekXpNow = currentProgress && currentProgress.weekId === weekId() ? currentProgress.weekXp || 0 : 0;
   const avatarEmoji = equippedItems(currentProgress).avatar?.emoji;
   useEffect(() => {
-    if (isLoading || !user || isGuest || !selectedClass || weekXpNow <= 0) return;
+    if (isLoading || !user || isGuest || !isLeaderboardClass(selectedClass) || weekXpNow <= 0) return;
     const t = setTimeout(() => {
       import('@/api/leaderboard')
         .then(m => m.publishScore({ classId: selectedClass, week: weekId(), weekXp: weekXpNow, avatar: avatarEmoji }))
