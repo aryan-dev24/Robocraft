@@ -332,14 +332,14 @@ function DofTab({ ch }) {
 }
 
 export default function MechanismLab() {
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grant } = useApp();
   const [tab, setTab] = useState('fourbar');
   const done = getProgressForClass(selectedClass).mech || {};
   const finish = (id) => {
     const cur = getProgressForClass(selectedClass).mech || {};
     if (cur[id]) return;
     updateProgress(selectedClass, { mech: { ...cur, [id]: Date.now() } });
-    addXP(selectedClass, 20);
+    grant(selectedClass, { xp: 20, label: `Mechanism lab: ${id}` });
   };
   const ch = (id) => ({ id, done: !!done[id], onDone: finish });
   const total = ['fourbar_wiper', 'slider_stroke', 'arm_targets', 'gears_6', 'dof_quiz'];

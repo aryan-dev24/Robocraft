@@ -91,11 +91,11 @@ export function checkBadges(progress, classId, allLessons) {
 }
 
 export const DAILY_MISSIONS = [
-  { id: 'complete_lesson', name: 'Complete a Lesson', xp: 50, coins: 10, icon: 'BookOpen' },
-  { id: 'take_quiz', name: 'Take a Quiz', xp: 30, coins: 5, icon: 'Target' },
-  { id: 'review_flashcards', name: 'Review Flash Cards', xp: 20, coins: 5, icon: 'Layers' },
-  { id: 'play_activity', name: 'Play an Activity', xp: 25, coins: 5, icon: 'Gamepad2' },
-  { id: 'earn_100_xp', name: 'Earn 100 XP Today', xp: 50, coins: 15, icon: 'Zap' },
+  { id: 'complete_lesson', name: 'Complete a Lesson', desc: 'Finish any lesson.', xp: 50, coins: 10, icon: 'BookOpen' },
+  { id: 'take_quiz', name: 'Take a Quiz', desc: 'Finish any lesson quiz, whatever the score.', xp: 30, coins: 5, icon: 'Target' },
+  { id: 'review_flashcards', name: 'Review Flash Cards', desc: 'Reach the last card of a flashcard deck, or answer every card in a spaced-review session.', xp: 20, coins: 5, icon: 'Layers' },
+  { id: 'play_activity', name: 'Play an Activity', desc: 'Finish a lesson activity, a Robot Arena task, or submit an Engineering Challenge answer.', xp: 25, coins: 5, icon: 'Gamepad2' },
+  { id: 'earn_100_xp', name: 'Earn 100 XP Today', desc: 'Earn 100 XP today from any source.', xp: 50, coins: 15, icon: 'Zap' },
 ];
 
 export const WEEKLY_MISSIONS = [

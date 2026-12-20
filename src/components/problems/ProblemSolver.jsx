@@ -5,13 +5,13 @@ import { Check, X, RefreshCw, ListChecks, ChevronRight } from 'lucide-react';
 
 // Records attempts per topic so the app can show accuracy and proficiency ranks.
 export function useProblemStats() {
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grantOnce } = useApp();
   const stats = getProgressForClass(selectedClass).problemStats || {};
-  const record = (topicId, ok) => {
+  const record = (topicId, ok, problemId) => {
     const cur = getProgressForClass(selectedClass).problemStats || {};
     const s = cur[topicId] || { tries: 0, correct: 0 };
     updateProgress(selectedClass, { problemStats: { ...cur, [topicId]: { tries: s.tries + 1, correct: s.correct + (ok ? 1 : 0), last: Date.now() } } });
-    if (ok) addXP(selectedClass, 5);
+    if (ok) grantOnce(selectedClass, `problem:${problemId || topicId}`, { xp: 5, label: 'Problem solved' });
   };
   return { stats, record };
 }
@@ -41,7 +41,7 @@ export default function ProblemSolver({ topicIds, compact = false, onAnswered })
     setGiven(String(v));
     const counted = ok && !showSteps; // looking at the solution first doesn't count as solved
     setResult(ok); setShowSteps(true);
-    record(problem.topicId, counted);
+    record(problem.topicId, counted, problem.id);
     setSession(s => ({ done: s.done + 1, right: s.right + (counted ? 1 : 0) }));
     onAnswered?.(counted);
   }

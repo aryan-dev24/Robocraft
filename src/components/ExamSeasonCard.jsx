@@ -9,7 +9,7 @@ const PRESETS = ['Half-yearly exam', 'Pre-board', 'Annual exam', 'Board exam', '
 /** Exam-season mode: countdown + today's checklist. Shows a small "set exam date" prompt when off. */
 export default function ExamSeasonCard() {
   const navigate = useNavigate();
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grantOnce } = useApp();
   const progress = getProgressForClass(selectedClass);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(() => ({ name: progress.examSeason?.name || PRESETS[0], date: progress.examSeason?.date || '' }));
@@ -25,7 +25,8 @@ export default function ExamSeasonCard() {
     // keep only the last 30 days
     Object.keys(all).sort().slice(0, -30).forEach(k => delete all[k]);
     updateProgress(selectedClass, { examPlanDone: all });
-    if (on) addXP(selectedClass, 5);
+    // Marking, unmarking and re-marking the same task pays once per day.
+    if (on) grantOnce(selectedClass, `plan:${id}`, { xp: 5, label: 'Exam plan task' });
   };
 
   if (editing) {

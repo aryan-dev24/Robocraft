@@ -42,20 +42,22 @@ const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--
 
 // XP + coins + streak for the Python track
 function useRewards() {
-  const { addXP, updateProgress, getProgressForClass } = useApp();
+  const { grant, grantOnce, updateProgress, getProgressForClass } = useApp();
   const tp = getProgressForClass(TRACK);
-  const give = (xp, coins = 0) => {
+  const touchStreak = () => {
     const today = localDay();
     const cur = getProgressForClass(TRACK);
     if (cur.lastStreakDate !== today) {
       const streak = cur.lastStreakDate === localDay(-1) ? (cur.streak || 0) + 1 : 1;
       updateProgress(TRACK, { streak, lastStreakDate: today });
     }
-    if (coins) updateProgress(TRACK, { coins: (getProgressForClass(TRACK).coins || 0) + coins });
-    if (xp) addXP(TRACK, xp);
   };
+  // Lesson rewards: the caller guards each one with the lesson's saved flag.
+  const give = (xp, coins = 0, label = 'Python lesson') => { touchStreak(); grant(TRACK, { xp, coins, label }); };
+  // Practice rewards: paid once per practice set per day.
+  const giveOnce = (key, xp, coins, label) => { touchStreak(); grantOnce(TRACK, key, { xp, coins, label }); };
   const lv = getLevel(tp.xp || 0);
-  return { tp, give, lv, rank: RANKS[Math.min(RANKS.length, lv.levelNumber) - 1] };
+  return { tp, give, giveOnce, lv, rank: RANKS[Math.min(RANKS.length, lv.levelNumber) - 1] };
 }
 
 // ── app shell: top bar + RoboCraft-style footer ──
@@ -459,7 +461,7 @@ function LessonPage({ id }) {
   const go = (n) => {
     setS(n);
     if (n > (p.step[id] ?? -1)) set('step', id, n);
-    if (steps[n][0] === 'video' && !p.read[id]) { set('read', id, true); give(10); }
+    if (steps[n][0] === 'video' && !p.read[id]) { set('read', id, true); give(10, 0, 'Python: video watched'); }
   };
   const [key] = steps[s];
   const idx = LESSONS.findIndex(x => x.id === id), next = LESSONS[idx + 1];
@@ -527,15 +529,15 @@ function LessonPage({ id }) {
         </div>
       )}
 
-      {key === 'cards' && <Flashcards cards={l.cards} onDone={() => { if (!p.cards[id]) { set('cards', id, true); give(5); } go(s + 1); }} />}
+      {key === 'cards' && <Flashcards cards={l.cards} onDone={() => { if (!p.cards[id]) { set('cards', id, true); give(5, 0, 'Python: flashcards'); } go(s + 1); }} />}
       {key === 'quiz' && (
         <>
           <p className="text-xs glass rounded-lg px-3 py-2 mb-3">Every question is about this lesson's key ideas and its 3 programs. Pass mark: {pass} of {l.quiz.length}.</p>
           <Quiz key={id} questions={l.quiz} best={p.quiz[id]} pass={pass} retryHint="Open the Easy, Medium and Challenge steps again — every answer is in them."
-            onScore={(sc) => { const prev = p.quiz[id] ?? -1; if (sc > prev) set('quiz', id, sc); if (sc >= pass && prev < pass) give(15, 5); }} />
+            onScore={(sc) => { const prev = p.quiz[id] ?? -1; if (sc > prev) set('quiz', id, sc); if (sc >= pass && prev < pass) give(15, 5, 'Python: quiz passed'); }} />
         </>
       )}
-      {key === 'task' && <CodeTask key={id} storageKey={`pycourse_code_${id}`} {...l.task} passed={!!p.task[id]} onPass={() => { if (!p.task[id]) { set('task', id, true); give(25, 10); } }} />}
+      {key === 'task' && <CodeTask key={id} storageKey={`pycourse_code_${id}`} {...l.task} passed={!!p.task[id]} onPass={() => { if (!p.task[id]) { set('task', id, true); give(25, 10, 'Python: task passed'); } }} />}
 
       <div className="mt-5 flex gap-2">
         <button onClick={() => go(s - 1)} disabled={s === 0} className="px-4 py-3 rounded-xl glass text-sm flex items-center gap-1 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /> Back</button>
@@ -558,7 +560,7 @@ function LessonPage({ id }) {
 // ── PRACTICE: mixed quizzes and card review across lessons ──
 function PracticeTab() {
   const [p] = useCourse();
-  const { give } = useRewards();
+  const { giveOnce } = useRewards();
   const [scope, setScope] = useState('mine');
   const [mode, setMode] = useState(null); // quiz | cards
   const [round, setRound] = useState(0);
@@ -592,8 +594,8 @@ function PracticeTab() {
             <button onClick={() => setRound(r => r + 1)} className="text-xs glass px-3 py-1.5 rounded-full flex items-center gap-1"><Shuffle className="w-3.5 h-3.5" /> New set</button>
           </div>
           {mode === 'quiz' && <Quiz key={`q${round}${scope}`} questions={questions} pass={Math.min(7, questions.length)} retryHint="Revise those lessons and try a new set."
-            onScore={(sc) => { if (sc >= Math.min(7, questions.length)) give(20, 5); }} />}
-          {mode === 'cards' && <Flashcards key={`c${round}${scope}`} cards={cards} onDone={() => { give(5); setMode(null); }} />}
+            onScore={(sc) => { if (sc >= Math.min(7, questions.length)) giveOnce(`pyquiz:${scope}`, 20, 5, 'Python practice quiz'); }} />}
+          {mode === 'cards' && <Flashcards key={`c${round}${scope}`} cards={cards} onDone={() => { giveOnce(`pycards:${scope}`, 5, 0, 'Python practice cards'); setMode(null); }} />}
         </div>
       )}
     </PyShell>
@@ -642,7 +644,7 @@ function ProjectPage({ id }) {
       </div>
       {pr.video && <div className="mb-4"><LessonVideo lesson={{ videoUrl: pr.video.url, videoTitle: `${pr.video.title} · CodeWithHarry` }} /></div>}
       <CodeTask storageKey={`pycourse_proj_${id}`} prompt="Build it below. When the output is right, the project is complete." starter={pr.starter} input={pr.input} expect={pr.expect} tests={pr.tests} requires={pr.requires} solution={pr.solution}
-        passed={!!p.proj[id]} onPass={() => { if (!p.proj[id]) { set('proj', id, true); give(50, 25); } }} />
+        passed={!!p.proj[id]} onPass={() => { if (!p.proj[id]) { set('proj', id, true); give(50, 25, 'Python: project passed'); } }} />
     </PyShell>
   );
 }

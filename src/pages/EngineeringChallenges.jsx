@@ -25,7 +25,7 @@ export default function EngineeringChallenges() {
         solved={solved.has(active.id)}
         attemptsUsed={attemptsUsed}
         xpReward={XP_REWARDS.CHALLENGE_SOLVED}
-        onAttempt={(ok) => recordChallengeAttempt(selectedClass, active.id, { solved: ok })}
+        onAttempt={(ok) => recordChallengeAttempt(selectedClass, active.id, { solved: ok, title: active.title })}
         onReset={() => recordChallengeAttempt(selectedClass, active.id, { reset: true })}
         onBack={() => setActiveId(null)}
       />

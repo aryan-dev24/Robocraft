@@ -101,7 +101,7 @@ function TaskList({ onPick, results, selectedClass }) {
 }
 
 export default function Arena() {
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grant, recordDailyMission } = useApp();
   const [params, setParams] = useSearchParams();
   const taskId = params.get('task');
   const task = taskId && taskId !== 'custom' ? getTask(taskId) : null;
@@ -115,7 +115,8 @@ export default function Arena() {
       const prev = cur[task.id];
       const first = !prev?.passed;
       updateProgress(selectedClass, { arena: { ...cur, [task.id]: { passed: true, best: prev?.best ? Math.min(prev.best, ms) : ms, at: Date.now() } } });
-      if (first) addXP(selectedClass, 25);
+      if (first) grant(selectedClass, { xp: 25, label: `Robot Arena: ${task.title || task.id}` });
+      recordDailyMission(selectedClass, 'play_activity');
     }} />;
 }
 

@@ -31,7 +31,7 @@ function ShapeIcon({ type }) {
 
 export default function DesignStudio() {
   const navigate = useNavigate();
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grant } = useApp();
   const [objects, setObjects] = useState([]);
   const [past, setPast] = useState([]);
   const [future, setFuture] = useState([]);
@@ -185,7 +185,7 @@ export default function DesignStudio() {
   useEffect(() => {
     if (!project || !checks.length || !checks.every(c => c.ok) || designDone[project.id]) return;
     updateProgress(selectedClass, { design: { ...designDone, [project.id]: Date.now() } });
-    addXP(selectedClass, 30);
+    grant(selectedClass, { xp: 30, label: `Design project: ${project.title}` });
     flash(`🎉 ${project.title} complete! +30 XP`);
   }, [checks]);  
 

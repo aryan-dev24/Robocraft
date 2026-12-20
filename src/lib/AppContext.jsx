@@ -5,6 +5,8 @@ import { getAllLessons } from '@/lib/curriculum';
 import { MAX_ATTEMPTS } from '@/lib/engineering/challengeScore';
 import { useAuth } from '@/lib/AuthContext';
 import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from '@/lib/reminders';
+import { toast } from '@/components/ui/use-toast';
+import { payOnce } from '@/lib/rewards';
 
 const AppContext = createContext();
 
@@ -228,13 +230,60 @@ export const AppProvider = ({ children }) => {
     return newXp;
   };
 
+  // ── Rewards ledger ──────────────────────────────────────────────────────
+  // Every XP or coin payout goes through grant() (or itemise(), for a payout
+  // already applied). Each payout queues one line, and the lines from one
+  // action show together in one toast, so no reward is silent.
+  // grantOnce() pays a key once per day (or for good with 'ever'), so repeating
+  // an action cannot farm XP or coins.
+  const payoutQueue = useRef([]);
+  const payoutTimer = useRef(null);
+  const flushPayouts = () => {
+    const items = payoutQueue.current;
+    payoutQueue.current = [];
+    payoutTimer.current = null;
+    if (!items.length) return;
+    const xp = items.reduce((s, i) => s + (i.xp || 0), 0);
+    const coins = items.reduce((s, i) => s + (i.coins || 0), 0);
+    const parts = (i) => [i.xp ? `+${i.xp} XP` : null, i.coins ? `+${i.coins} coins` : null].filter(Boolean).join(', ');
+    toast({
+      title: [xp ? `+${xp} XP` : null, coins ? `+${coins} coins` : null].filter(Boolean).join(' · ') || 'Saved',
+      description: (
+        <div className="space-y-0.5">
+          {items.map((i, k) => (
+            <div key={k}>{i.label}{parts(i) ? `: ${parts(i)}` : ''}{i.note ? ` (${i.note})` : ''}</div>
+          ))}
+        </div>
+      ),
+    });
+  };
+  const itemise = (item) => {
+    payoutQueue.current.push(item);
+    if (!payoutTimer.current) payoutTimer.current = setTimeout(flushPayouts, 0);
+  };
+  const grant = (classId, { xp = 0, coins = 0, label }) => {
+    if (xp > 0) addXP(classId, xp);
+    if (coins > 0) updateProgress(classId, { coins: (getProgressForClass(classId).coins || 0) + coins });
+    if (xp > 0 || coins > 0) itemise({ label, xp, coins });
+    return { xp, coins };
+  };
+  const grantOnce = (classId, key, opts, scope = 'day') => {
+    const { paid, next } = payOnce(getProgressForClass(classId).paidKeys, key, localDay(), scope);
+    if (!paid) {
+      if (opts.notePaid) itemise({ label: opts.label, xp: 0, coins: 0, note: 'already paid today' });
+      return { paid: false, xp: 0, coins: 0 };
+    }
+    updateProgress(classId, { paidKeys: next });
+    return { paid: true, ...grant(classId, opts) };
+  };
+
   const checkAndAwardBadges = (classId) => {
     const classProgress = getProgressForClass(classId);
     const allLessons = getAllLessons(classId);
     const { achievements, newBadges } = checkBadges(classProgress, classId, allLessons);
     if (newBadges.length > 0) {
       updateProgress(classId, { achievements });
-      addXP(classId, XP_REWARDS.BADGE_EARN * newBadges.length);
+      grant(classId, { xp: XP_REWARDS.BADGE_EARN * newBadges.length, label: `Achievement: ${newBadges.map(b => b.name || b.id || b).join(', ')}` });
       setBadgePopup(newBadges);
     }
   };
@@ -255,8 +304,7 @@ export const AppProvider = ({ children }) => {
       const mission = DAILY_MISSIONS.find(m => m.id === missionId);
       if (mission) {
         updateProgress(classId, updated);
-        addXP(classId, mission.xp);
-        updateProgress(classId, { coins: (getProgressForClass(classId).coins || 0) + mission.coins });
+        grant(classId, { xp: mission.xp, coins: mission.coins, label: `Daily mission: ${mission.name}` });
       }
     }
     // Check earn_100_xp
@@ -267,8 +315,7 @@ export const AppProvider = ({ children }) => {
         const m = DAILY_MISSIONS.find(x => x.id === 'earn_100_xp');
         if (m) {
           updateProgress(classId, u2);
-          addXP(classId, m.xp);
-          updateProgress(classId, { coins: (getProgressForClass(classId).coins || 0) + m.coins });
+          grant(classId, { xp: m.xp, coins: m.coins, label: `Daily mission: ${m.name}` });
         }
       }
     }
@@ -281,8 +328,7 @@ export const AppProvider = ({ children }) => {
       const mission = WEEKLY_MISSIONS.find(m => m.id === missionId);
       if (mission) {
         updateProgress(classId, updated);
-        addXP(classId, mission.xp);
-        updateProgress(classId, { coins: (getProgressForClass(classId).coins || 0) + mission.coins });
+        grant(classId, { xp: mission.xp, coins: mission.coins, label: `Weekly mission: ${mission.name}` });
       }
     }
   };
@@ -303,6 +349,7 @@ export const AppProvider = ({ children }) => {
     const classProgress = getProgressForClass(classId);
     if (!classProgress.completedLessons.includes(lessonId)) {
       addXP(classId, XP_REWARDS.LESSON_COMPLETE);
+      itemise({ label: 'Lesson complete', xp: XP_REWARDS.LESSON_COMPLETE, coins: 10 });
       const coins = (classProgress.coins || 0) + 10;
       updateProgress(classId, {
         completedLessons: [...classProgress.completedLessons, lessonId],
@@ -335,11 +382,10 @@ export const AppProvider = ({ children }) => {
     const percentage = Math.round((score / total) * 100);
     const prevScores = classProgress.quizScores[lessonId] || [];
     const xpGain = score * XP_REWARDS.QUIZ_QUESTION + (percentage === 100 ? XP_REWARDS.QUIZ_PERFECT : 0);
-    addXP(classId, xpGain);
-    const coins = (classProgress.coins || 0) + score * 2;
+    // Every attempt is saved; the XP and coins are paid once per lesson per day.
+    grantOnce(classId, `quiz:${lessonId}`, { xp: xpGain, coins: score * 2, label: `Quiz ${score}/${total}`, notePaid: true });
     updateProgress(classId, {
       quizScores: { ...classProgress.quizScores, [lessonId]: [...prevScores, { score, total, percentage, date: new Date().toISOString() }] },
-      coins,
       lastActiveDate: new Date().toISOString()
     });
     updateStreak(classId);
@@ -359,9 +405,8 @@ export const AppProvider = ({ children }) => {
     const reviews = { ...(classProgress.flashcardReviews || {}) };
     if (!reviews[lessonId]) {
       reviews[lessonId] = true;
-      addXP(classId, XP_REWARDS.FLASHCARD_REVIEW);
-      const coins = (classProgress.coins || 0) + 5;
-      updateProgress(classId, { flashcardReviews: reviews, coins });
+      updateProgress(classId, { flashcardReviews: reviews });
+      grant(classId, { xp: XP_REWARDS.FLASHCARD_REVIEW, coins: 5, label: 'Flashcard deck reviewed' });
       recordDailyMission(classId, 'review_flashcards');
       setTimeout(() => checkAndAwardBadges(classId), 100);
     }
@@ -378,13 +423,13 @@ export const AppProvider = ({ children }) => {
     const next = { picked, correct: !!correct, tries: (prev?.tries || 0) + 1, xpAwarded: !!correct };
     updateProgress(classId, { quickChecks: { ...qc, [key]: next } });
     const xp = correct ? XP_REWARDS.QUICK_CHECK : 0;
-    if (xp) addXP(classId, xp);
+    if (xp) grant(classId, { xp, label: 'Quick Check answer' });
     return { xp };
   };
 
   // Engineering Challenges: count attempts (capped at MAX_ATTEMPTS) and pay the
   // XP once, on the first solve. reset clears the attempts, not the solve.
-  const recordChallengeAttempt = (classId, challengeId, { solved = false, reset = false } = {}) => {
+  const recordChallengeAttempt = (classId, challengeId, { solved = false, reset = false, title } = {}) => {
     const cp = getProgressForClass(classId);
     const eng = cp.engineering || { solved: [] };
     const attempts = { ...(eng.attempts || {}) };
@@ -401,8 +446,9 @@ export const AppProvider = ({ children }) => {
     const firstSolve = !!solved && !alreadySolved;
     const nextSolved = firstSolve ? [...(eng.solved || []), challengeId] : (eng.solved || []);
     updateProgress(classId, { engineering: { ...eng, solved: nextSolved, attempts } });
+    recordDailyMission(classId, 'play_activity');
     const xp = firstSolve ? XP_REWARDS.CHALLENGE_SOLVED : 0;
-    if (xp) addXP(classId, xp);
+    if (xp) grant(classId, { xp, label: `Engineering challenge solved: ${title || challengeId}` });
     return { xp, firstSolve, blocked: false };
   };
 
@@ -411,9 +457,8 @@ export const AppProvider = ({ children }) => {
     const activityKey = `${lessonId}_${activityType}`;
     const activities = classProgress.activitiesCompleted || [];
     if (!activities.includes(activityKey)) {
-      addXP(classId, XP_REWARDS.ACTIVITY_COMPLETE);
-      const coins = (classProgress.coins || 0) + 8;
-      updateProgress(classId, { activitiesCompleted: [...activities, activityKey], coins });
+      updateProgress(classId, { activitiesCompleted: [...activities, activityKey] });
+      grant(classId, { xp: XP_REWARDS.ACTIVITY_COMPLETE, coins: 8, label: `Activity: ${activityType}` });
       recordDailyMission(classId, 'play_activity');
       setTimeout(() => checkAndAwardBadges(classId), 100);
     }
@@ -442,11 +487,7 @@ export const AppProvider = ({ children }) => {
       if (r.type === 'xp') xpGain += r.amount;
       if (r.type === 'coins') coinGain += r.amount;
     });
-    if (xpGain > 0) addXP(classId, xpGain);
-    if (coinGain > 0) {
-      const cp = getProgressForClass(classId);
-      updateProgress(classId, { coins: (cp.coins || 0) + coinGain });
-    }
+    grant(classId, { xp: xpGain, coins: coinGain, label: `Mystery box: ${box.name || box.id}` });
     return { rewards, box };
   };
 
@@ -455,8 +496,8 @@ export const AppProvider = ({ children }) => {
     const cp = getProgressForClass(classId);
     const st = weeklyChallengeStatus(cp);
     if (!st.done || st.claimed) return null;
-    updateProgress(classId, { coins: (cp.coins || 0) + st.challenge.coins, challengeClaimed: weekId() + ':' + st.challenge.id });
-    addXP(classId, st.challenge.xp);
+    updateProgress(classId, { challengeClaimed: weekId() + ':' + st.challenge.id });
+    grant(classId, { xp: st.challenge.xp, coins: st.challenge.coins, label: `Weekly challenge: ${st.challenge.name}` });
     return st.challenge;
   };
 
@@ -509,7 +550,7 @@ export const AppProvider = ({ children }) => {
       selectClass, getProgressForClass, updateProgress,
       markLessonComplete, toggleBookmark, saveNote,
       recordQuizScore, recordQuickCheck, recordChallengeAttempt, addRecentlyViewed, logout,
-      recordFlashcardReview, recordActivityComplete, addXP, spendCoins,
+      recordFlashcardReview, recordActivityComplete, addXP, grant, grantOnce, itemise, recordDailyMission, spendCoins,
       badgePopup, setBadgePopup, levelPopup, setLevelPopup,
       checkAndAwardBadges, getDailyMissions, getWeeklyMissions, buyMysteryBox, buyOrEquipItem, claimWeeklyChallenge,
     }}>

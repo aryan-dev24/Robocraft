@@ -11,7 +11,7 @@ export function useDueCount() {
 }
 
 export default function SpacedReview({ onExit }) {
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grantOnce, recordDailyMission } = useApp();
   const [queue] = useState(() => dueCards(selectedClass, getProgressForClass(selectedClass)).cards);
   const [i, setI] = useState(0);
   const [pick, setPick] = useState(null);
@@ -24,7 +24,9 @@ export default function SpacedReview({ onExit }) {
     const ok = k === card.q.answer;
     const p = getProgressForClass(selectedClass);
     updateProgress(selectedClass, { srs: reviewCard(p.srs || {}, card.id, ok) });
-    if (ok) addXP(selectedClass, 2);
+    if (ok) grantOnce(selectedClass, `srs:${card.id}`, { xp: 2, label: 'Spaced review card' });
+    // Playing through the whole session ticks the Review Flashcards mission.
+    if (i === queue.length - 1) recordDailyMission(selectedClass, 'review_flashcards');
     setScore(s => ({ right: s.right + (ok ? 1 : 0), done: s.done + 1 }));
   };
   const next = () => { setPick(null); setI(x => x + 1); };

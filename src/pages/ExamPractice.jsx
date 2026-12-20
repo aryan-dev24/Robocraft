@@ -284,7 +284,7 @@ function QuestionBank({ classId }) {
 }
 
 function ExamPracticeInner() {
-  const { selectedClass, getProgressForClass, updateProgress, addXP } = useApp();
+  const { selectedClass, getProgressForClass, updateProgress, grant } = useApp();
   const progress = getProgressForClass(selectedClass);
   const pattern = PATTERNS[selectedClass];
   const history = progress.examHistory || [];
@@ -297,7 +297,7 @@ function ExamPracticeInner() {
   const onSave = (score) => {
     const xp = xpForSave(history, paperNo, score);
     updateProgress(selectedClass, { examHistory: [historyEntry(paperNo, score), ...history].slice(0, 30) });
-    if (xp > 0) addXP(selectedClass, xp);
+    if (xp > 0) grant(selectedClass, { xp, label: 'Exam paper saved' });
     toast({ title: `Paper #${paperNo} saved: ${score.total}/${score.max}`, description: xp > 0 ? `+${xp} XP for your first save of this paper.` : 'No XP: you have saved this paper before.' });
     return xp;
   };
