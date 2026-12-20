@@ -29,3 +29,32 @@ export const MISSION_TARGETS = {
   play_activity: '/arena',
   earn_100_xp: '/progress',
 };
+
+/**
+ * Award a daily mission (plus the earn-100-XP mission when today's XP has
+ * crossed 100) exactly once per day. Pure: takes progress, returns the next
+ * progress and the payouts to grant. Idempotent across repeated calls,
+ * XP sources and reloads — completion is recorded in BOTH
+ * dailyMissions[today].completed and paidKeys, and either record alone
+ * blocks a second payout (older saves may have only one of them).
+ */
+export function awardDailyMissions(progress, missionId, today, missions) {
+  let next = progress || {};
+  const payouts = [];
+  const tryAward = (id) => {
+    const mission = missions.find(m => m.id === id);
+    if (!mission) return;
+    const completed = next.dailyMissions?.[today]?.completed || [];
+    const key = `mission:${id}`;
+    if (completed.includes(id) || next.paidKeys?.[key] === today || next.paidKeys?.[key] === 'ever') return;
+    next = {
+      ...next,
+      dailyMissions: { ...(next.dailyMissions || {}), [today]: { completed: [...completed, id] } },
+      paidKeys: { ...(next.paidKeys || {}), [key]: today },
+    };
+    payouts.push({ id, xp: mission.xp, coins: mission.coins, label: `Daily mission: ${mission.name}` });
+  };
+  if (missionId) tryAward(missionId);
+  if (next.xpDay === today && (next.xpToday || 0) >= 100) tryAward('earn_100_xp');
+  return { progress: next, payouts };
+}

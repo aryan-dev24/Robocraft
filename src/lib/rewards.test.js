@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { payOnce, deckDone, MISSION_TARGETS } from './rewards';
+import { payOnce, deckDone, MISSION_TARGETS, awardDailyMissions } from './rewards';
 import { DAILY_MISSIONS } from './gamification';
 
 describe('pay once per day', () => {
@@ -58,5 +58,31 @@ describe('Daily Missions: every row has a definition and a target', () => {
       if (m.id === 'take_quiz') continue;
       expect(MISSION_TARGETS[m.id], m.id).toMatch(/^\//);
     }
+  });
+});
+
+describe('daily missions pay once per day (audit duplicate)', () => {
+  const today = '2026-12-20';
+  it('earn-100 pays once across two XP sources and a reload', () => {
+    // flashcard deck crosses 100 XP today: review + earn-100 pay
+    let progress = { xpDay: today, xpToday: 120, dailyMissions: {}, paidKeys: {} };
+    const first = awardDailyMissions(progress, 'review_flashcards', today, DAILY_MISSIONS);
+    expect(first.payouts.map(p => p.id).sort()).toEqual(['earn_100_xp', 'review_flashcards']);
+    progress = JSON.parse(JSON.stringify(first.progress)); // reload
+    progress.xpToday += 25; // wrong challenge attempt still grants play_activity
+    const second = awardDailyMissions(progress, 'play_activity', today, DAILY_MISSIONS);
+    expect(second.payouts.map(p => p.id)).toEqual(['play_activity']); // no second earn-100
+    const third = awardDailyMissions(second.progress, 'play_activity', today, DAILY_MISSIONS);
+    expect(third.payouts).toEqual([]);
+  });
+  it('either record alone (completed list or paidKeys) blocks a second payout', () => {
+    const onlyList = { xpDay: today, xpToday: 150, dailyMissions: { [today]: { completed: ['earn_100_xp'] } } };
+    expect(awardDailyMissions(onlyList, null, today, DAILY_MISSIONS).payouts).toEqual([]);
+    const onlyKeys = { xpDay: today, xpToday: 150, paidKeys: { 'mission:earn_100_xp': today } };
+    expect(awardDailyMissions(onlyKeys, null, today, DAILY_MISSIONS).payouts).toEqual([]);
+  });
+  it('missions pay again the next day', () => {
+    const progress = { xpDay: '2026-12-21', xpToday: 130, dailyMissions: { [today]: { completed: ['earn_100_xp'] } }, paidKeys: { 'mission:earn_100_xp': today } };
+    expect(awardDailyMissions(progress, null, '2026-12-21', DAILY_MISSIONS).payouts.map(p => p.id)).toEqual(['earn_100_xp']);
   });
 });

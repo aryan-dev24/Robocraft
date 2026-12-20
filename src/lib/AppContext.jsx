@@ -6,7 +6,7 @@ import { MAX_ATTEMPTS } from '@/lib/engineering/challengeScore';
 import { useAuth } from '@/lib/AuthContext';
 import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from '@/lib/reminders';
 import { toast } from '@/components/ui/use-toast';
-import { payOnce } from '@/lib/rewards';
+import { payOnce, awardDailyMissions } from '@/lib/rewards';
 
 const AppContext = createContext();
 
@@ -43,8 +43,19 @@ const mergeClass = (a = {}, b = {}) => {
     activitiesCompleted: uniq(a.activitiesCompleted, b.activitiesCompleted),
     quizScores: bestScores,
     notes: { ...(older.notes || {}), ...(newer.notes || {}) },
+    dailyMissions: mergeMissions(a.dailyMissions, b.dailyMissions),
+    weeklyMissions: mergeMissions(a.weeklyMissions, b.weeklyMissions),
+    paidKeys: { ...(older.paidKeys || {}), ...(newer.paidKeys || {}) },
     updatedAt: Math.max(Number(a.updatedAt) || 0, Number(b.updatedAt) || 0),
   };
+};
+
+const mergeMissions = (x = {}, y = {}) => {
+  const out = {};
+  for (const k of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) {
+    out[k] = { completed: uniq(x?.[k]?.completed, y?.[k]?.completed) };
+  }
+  return out;
 };
 
 const mergeProgress = (local = {}, server = {}) => {
@@ -298,26 +309,20 @@ export const AppProvider = ({ children }) => {
   };
 
   const recordDailyMission = (classId, missionId) => {
-    let classProgress = getProgressForClass(classId);
-    const { progress: updated, awarded } = recordMission(classProgress, missionId, 'daily');
-    if (awarded) {
-      const mission = DAILY_MISSIONS.find(m => m.id === missionId);
-      if (mission) {
-        updateProgress(classId, updated);
-        grant(classId, { xp: mission.xp, coins: mission.coins, label: `Daily mission: ${mission.name}` });
-      }
-    }
-    // Check earn_100_xp
-    classProgress = getProgressForClass(classId);
-    if (classProgress.xpDay === localDay() && (classProgress.xpToday || 0) >= 100) {
-      const { progress: u2, awarded: a2 } = recordMission(classProgress, 'earn_100_xp', 'daily');
-      if (a2) {
-        const m = DAILY_MISSIONS.find(x => x.id === 'earn_100_xp');
-        if (m) {
-          updateProgress(classId, u2);
-          grant(classId, { xp: m.xp, coins: m.coins, label: `Daily mission: ${m.name}` });
-        }
-      }
+    // Pure, idempotent award: completion + paidKeys are written BEFORE the
+    // payout XP lands, so the earn-100 check inside the same call (and any
+    // later call today) can never pay a mission twice.
+    const { progress: next, payouts } = awardDailyMissions(
+      getProgressForClass(classId), missionId, localDay(), DAILY_MISSIONS);
+    if (!payouts.length) return;
+    updateProgress(classId, { dailyMissions: next.dailyMissions, paidKeys: next.paidKeys });
+    payouts.forEach(p => grant(classId, p));
+    // Mission XP itself may cross 100 today: one follow-up check, still
+    // idempotent because earn_100_xp is now recorded if it paid.
+    const again = awardDailyMissions(getProgressForClass(classId), null, localDay(), DAILY_MISSIONS);
+    if (again.payouts.length) {
+      updateProgress(classId, { dailyMissions: again.progress.dailyMissions, paidKeys: again.progress.paidKeys });
+      again.payouts.forEach(p => grant(classId, p));
     }
   };
 
