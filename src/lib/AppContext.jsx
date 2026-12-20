@@ -366,6 +366,21 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  // Quick Check: one record per question (key = lesson + question text). Wrong
+  // picks are kept so the card reopens as it was left. XP is paid once, on the
+  // first correct answer, so retrying a question cannot farm it.
+  const recordQuickCheck = (classId, key, picked, correct) => {
+    const cp = getProgressForClass(classId);
+    const qc = cp.quickChecks || {};
+    const prev = qc[key];
+    if (prev && prev.correct) return { xp: 0 };
+    const next = { picked, correct: !!correct, tries: (prev?.tries || 0) + 1, xpAwarded: !!correct };
+    updateProgress(classId, { quickChecks: { ...qc, [key]: next } });
+    const xp = correct ? XP_REWARDS.QUICK_CHECK : 0;
+    if (xp) addXP(classId, xp);
+    return { xp };
+  };
+
   const recordActivityComplete = (classId, lessonId, activityType) => {
     const classProgress = getProgressForClass(classId);
     const activityKey = `${lessonId}_${activityType}`;
@@ -468,7 +483,7 @@ export const AppProvider = ({ children }) => {
       user, isGuest, selectedClass, isLoading,
       selectClass, getProgressForClass, updateProgress,
       markLessonComplete, toggleBookmark, saveNote,
-      recordQuizScore, addRecentlyViewed, logout,
+      recordQuizScore, recordQuickCheck, addRecentlyViewed, logout,
       recordFlashcardReview, recordActivityComplete, addXP, spendCoins,
       badgePopup, setBadgePopup, levelPopup, setLevelPopup,
       checkAndAwardBadges, getDailyMissions, getWeeklyMissions, buyMysteryBox, buyOrEquipItem, claimWeeklyChallenge,

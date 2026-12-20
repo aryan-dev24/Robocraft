@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/lib/AppContext';
+import { XP_REWARDS } from '@/lib/gamification';
 import {
   getConceptIntro, getHowItWorks, getKeyPoints, getEngineeringInsight,
   getCommonMistake, getExamPoint, getThinkingQuestion, getTakeaway,
@@ -44,36 +45,63 @@ function Expandable({ title, children, color = '#00D2FF', defaultOpen = false })
   );
 }
 
-function QuickCheck({ quiz, color }) {
-  const [picked, setPicked] = useState({});
+// One Quick Check question. A wrong pick can be retried; the explanation and
+// the XP show once the question is solved. The state lives in class progress,
+// so reloading keeps the same card.
+function QuickCheckItem({ q, index, lessonId }) {
+  const { selectedClass, getProgressForClass, recordQuickCheck } = useApp();
+  const key = `${lessonId}:${(q.q || '').toLowerCase().trim()}`;
+  const rec = (getProgressForClass(selectedClass).quickChecks || {})[key] || null;
+  const solved = !!(rec && rec.correct);
+  const answerText = q.options[q.answer];
+  const pick = (opt, oi) => {
+    if (solved) return;
+    recordQuickCheck(selectedClass, key, opt, oi === q.answer);
+  };
+  return (
+    <div className="glass rounded-xl p-3">
+      <p className="text-sm font-medium mb-2">{index + 1}. {q.q}</p>
+      <div className="grid gap-1.5">
+        {q.options.map((opt, oi) => {
+          const isAnswer = opt === answerText;
+          const isPicked = rec && rec.picked === opt;
+          const wrongPick = isPicked && !solved;
+          const style = solved && isAnswer ? 'bg-green-500/15 text-green-400'
+            : wrongPick ? 'bg-red-500/15 text-red-400'
+            : solved ? 'opacity-50'
+            : 'glass hover:bg-cyan-500/10';
+          return (
+            <button key={oi} disabled={solved} onClick={() => pick(opt, oi)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-left transition-all ${style}`}>
+              {solved && isAnswer && <Check className="w-3.5 h-3.5" />}
+              {wrongPick && <X className="w-3.5 h-3.5" />}
+              <span>{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+      {rec && !solved && (
+        <p className="text-[11px] text-amber-500 mt-2">Not quite. Try another option (tries so far: {rec.tries}).</p>
+      )}
+      {solved && (
+        <p className="text-[10px] text-muted-foreground mt-2 leading-relaxed">
+          {q.explanation} <span className="font-semibold text-green-400">+{XP_REWARDS.QUICK_CHECK} XP {rec.tries > 1 ? '(after ' + rec.tries + ' tries)' : ''}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function QuickCheck({ quiz, lessonId }) {
+  const { selectedClass, getProgressForClass } = useApp();
   if (!quiz.length) return null;
+  const saved = getProgressForClass(selectedClass).quickChecks || {};
+  const keyOf = (q) => `${lessonId}:${(q.q || '').toLowerCase().trim()}`;
+  const solved = quiz.filter(q => saved[keyOf(q)]?.correct).length;
   return (
     <div className="space-y-3">
-      {quiz.map((q, i) => (
-        <div key={i} className="glass rounded-xl p-3">
-          <p className="text-sm font-medium mb-2">{i + 1}. {q.q}</p>
-          <div className="grid gap-1.5">
-            {q.options.map((opt, oi) => {
-              const isPicked = picked[i] === oi;
-              const isAnswer = oi === q.answer;
-              const show = picked[i] !== undefined;
-              return (
-                <button key={oi} disabled={show} onClick={() => setPicked({ ...picked, [i]: oi })}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-left transition-all ${
-                    show ? (isAnswer ? 'bg-green-500/15 text-green-400' : isPicked ? 'bg-red-500/15 text-red-400' : 'opacity-50') : 'glass hover:bg-cyan-500/10'
-                  }`}>
-                  {show && isAnswer && <Check className="w-3.5 h-3.5" />}
-                  {show && isPicked && !isAnswer && <X className="w-3.5 h-3.5" />}
-                  <span>{opt}</span>
-                </button>
-              );
-            })}
-          </div>
-          {picked[i] !== undefined && (
-            <p className="text-[10px] text-muted-foreground mt-2 leading-relaxed">{q.explanation}</p>
-          )}
-        </div>
-      ))}
+      <p className="text-[11px] text-muted-foreground">Solved {solved} of {quiz.length}. Wrong answers can be tried again. Each correct answer gives {XP_REWARDS.QUICK_CHECK} XP, once.</p>
+      {quiz.map((q, i) => <QuickCheckItem key={keyOf(q)} q={q} index={i} lessonId={lessonId} />)}
     </div>
   );
 }
@@ -159,7 +187,7 @@ export default function LessonExperience({ lesson, quizQuestions, color, onCompl
           {quickCheck.length > 0 && (
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">3-Question Check</p>
-              <QuickCheck quiz={quickCheck} color={color} />
+              <QuickCheck quiz={quickCheck} lessonId={lesson.id} />
             </div>
           )}
           <div>
@@ -273,7 +301,7 @@ export default function LessonExperience({ lesson, quizQuestions, color, onCompl
           {/* QUICK CHECK */}
           {quickCheck.length > 0 && (
             <SectionCard icon={CheckCircle2} color={color} label="Quick Check" delay={0.12}>
-              <QuickCheck quiz={quickCheck} color={color} />
+              <QuickCheck quiz={quickCheck} lessonId={lesson.id} />
             </SectionCard>
           )}
 
