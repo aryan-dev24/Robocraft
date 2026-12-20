@@ -66,7 +66,10 @@ export default function Layout() {
   }, [activeTab, location.pathname]);
 
   const handleTabClick = (path) => {
-    if (activeTab && activeTab === path) {
+    // Tapping the tab you are in scrolls to the top. But a tab also covers its
+    // sub-pages (Build covers /challenges and /arena), so from those it must
+    // still go to the tab's own page.
+    if (activeTab && activeTab === path && location.pathname === path) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
