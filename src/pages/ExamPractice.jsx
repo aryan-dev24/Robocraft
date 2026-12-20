@@ -1,33 +1,35 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { getSubjects } from '@/lib/curriculum';
 import { getTextbook } from '@/lib/curriculum/textbook';
-import { buildPaper, scorePaper, PATTERNS, UNITS } from '@/lib/exam/paper';
+import { buildPaper, PATTERNS, UNITS } from '@/lib/exam/paper';
+import { attemptReducer, initialAttempt, attemptView, attemptScore, blocksInUse, canStartLong, historyEntry, xpForSave, PHASES } from '@/lib/exam/attempt';
 import { downloadPaperPdf } from '@/lib/exam/paperPdf';
 import ExamCorner from '@/components/lesson/ExamCorner';
 import RichText from '@/components/lesson/RichText';
-import AnswerChecker from '@/components/exam/AnswerChecker';
 import ShareScoreButton from '@/components/share/ShareScoreButton';
 import BackButton from '@/components/BackButton';
 import { formatClass } from '@/lib/utils';
 import { toast } from '@/components/ui/use-toast';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { GraduationCap, FileText, Timer, Play, Pause, Download, Eye, EyeOff, Check, X, Trophy, BookOpen, ChevronDown, ChevronUp, RotateCcw, Loader2, ExternalLink } from 'lucide-react';
 
 const fmt = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-function MarkButtons({ max, value, onPick }) {
+function SelfMark({ max, value, disabled, onPick }) {
   return (
     <div className="flex items-center gap-1 flex-wrap mt-2">
-      <span className="text-[10px] text-muted-foreground mr-1">Your marks:</span>
+      <span className="text-[10px] text-muted-foreground mr-1">{disabled ? 'Self-mark (saved):' : 'Your self-mark:'}</span>
       {Array.from({ length: max + 1 }, (_, m) => (
-        <button key={m} onClick={() => onPick(m)}
-          className={`w-7 h-7 rounded-lg text-xs font-bold ${value === m ? 'bg-green-500 text-white' : 'glass hover:bg-green-500/10'}`}>{m}</button>
+        <button key={m} disabled={disabled} onClick={() => onPick(m)}
+          className={`w-7 h-7 rounded-lg text-xs font-bold disabled:opacity-60 ${value === m ? 'bg-green-500 text-white' : 'glass hover:bg-green-500/10'}`}>{m}</button>
       ))}
     </div>
   );
 }
 
-function WrittenQuestion({ label, q, marks, value, onMark, lessonTitle }) {
+/** A written answer. During the timed paper it is a plain box with no checks. After Finish it is read-only and shows the model answer. */
+function WrittenAnswer({ label, q, marks, text, locked, limited, lessonTitle, review, canSelfMark, selfValue, onType, onSelfMark }) {
   const [show, setShow] = useState(false);
   return (
     <div className="glass rounded-xl p-3">
@@ -37,41 +39,51 @@ function WrittenQuestion({ label, q, marks, value, onMark, lessonTitle }) {
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">[{marks}]</span>
       </div>
       {lessonTitle && <p className="text-[10px] text-muted-foreground mt-1 ml-6">Chapter: {lessonTitle}</p>}
-      <AnswerChecker question={q.q} model={q.a} marks={marks} onAiMark={onMark} lessonId={q.lessonId} />
-      <button onClick={() => setShow(!show)} className="mt-2 text-xs font-semibold text-cyan-500 flex items-center gap-1">
-        {show ? <><EyeOff className="w-3.5 h-3.5" /> Hide model answer</> : <><Eye className="w-3.5 h-3.5" /> Check with model answer</>}
-      </button>
-      {show && (
-        <div className="mt-2 border-l-2 border-green-500 pl-3">
-          <RichText text={q.a} className="text-[13px]" />
-          <MarkButtons max={marks} value={value} onPick={onMark} />
-        </div>
+      <textarea value={text || ''} disabled={locked} readOnly={locked} onChange={e => onType(e.target.value)} rows={marks > 2 ? 5 : 3}
+        aria-label={`Answer ${label}`} placeholder={limited ? 'Section B limit reached — see the note above' : (locked ? '' : 'Write your answer here…')}
+        className="mt-2 w-full glass rounded-xl px-3 py-2 text-xs disabled:opacity-70" />
+      {review && (
+        <>
+          <button onClick={() => setShow(!show)} className="mt-2 text-xs font-semibold text-cyan-500 flex items-center gap-1">
+            {show ? <><EyeOff className="w-3.5 h-3.5" /> Hide model answer</> : <><Eye className="w-3.5 h-3.5" /> Show model answer</>}
+          </button>
+          {show && (
+            <div className="mt-2 border-l-2 border-green-500 pl-3">
+              <RichText text={q.a} className="text-[13px]" />
+              <SelfMark max={marks} value={selfValue} disabled={!canSelfMark} onPick={onSelfMark} />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function PaperView({ paper, onFinish }) {
+/**
+ * One timed paper attempt. The reducer in lib/exam/attempt.js decides what can change:
+ * running (answers, no marks, no score) -> review after Finish (answers locked, model
+ * answers and self-marks) -> saved (marks locked, the score is saved).
+ */
+function PaperView({ paper, onSave }) {
   const p = paper.pattern;
-  const [mcqPicks, setMcqPicks] = useState({});
-  const [shortMarks, setShortMarks] = useState({});
-  const [longMarks, setLongMarks] = useState({});
-  const [secs, setSecs] = useState(p.minutes * 60);
-  const [running, setRunning] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
+  const [st, dispatch] = useReducer(attemptReducer, paper, initialAttempt);
+  const v = attemptView(st);
+  const score = attemptScore(paper, st);
+  const [dialog, setDialog] = useState(null);   // 'finish' | 'save' | null
   const [busy, setBusy] = useState('');
-  const timer = useRef(null);
+  const [xp, setXp] = useState(null);
+  const started = blocksInUse(st.long).size;
+
+  // The clock runs only while the paper is running and not paused.
+  useEffect(() => {
+    if (!v.answersOpen) return undefined;
+    const id = setInterval(() => dispatch({ type: 'tick' }), 1000);
+    return () => clearInterval(id);
+  }, [v.answersOpen]);
 
   useEffect(() => {
-    if (!running || submitted) return;
-    timer.current = setInterval(() => setSecs(s => {
-      if (s <= 1) { clearInterval(timer.current); setRunning(false); toast({ title: "Time's up!", description: 'Finish checking your answers and see your score.' }); return 0; }
-      return s - 1;
-    }), 1000);
-    return () => clearInterval(timer.current);
-  }, [running, submitted]);
-
-  const score = scorePaper(paper, { mcqPicks, shortMarks, longMarks });
+    if (st.endedBy === 'time') toast({ title: "Time's up", description: 'Your answers are locked. Check your written answers against the model answers, then save your score.' });
+  }, [st.endedBy]);
 
   const pdf = async (withAnswers) => {
     setBusy(withAnswers ? 'key' : 'paper');
@@ -80,33 +92,60 @@ function PaperView({ paper, onFinish }) {
     finally { setBusy(''); }
   };
 
-  const finish = () => { setSubmitted(true); setRunning(false); onFinish(score); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const confirm = () => {
+    if (dialog === 'finish') dispatch({ type: 'finish' });
+    if (dialog === 'save') { setXp(onSave(score)); dispatch({ type: 'save' }); }
+    setDialog(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const statusLabel = v.running ? (v.paused ? 'Paused' : 'Timed paper') : (st.phase === PHASES.SAVED ? 'Saved' : 'Review');
 
   return (
     <div className="space-y-4">
       <div className="sticky top-14 z-30 glass-strong rounded-2xl px-3 py-2 flex items-center gap-2">
-        <Timer className={`w-4 h-4 ${secs < 600 ? 'text-red-500' : 'text-cyan-500'}`} />
-        <span className={`font-mono text-sm font-bold ${secs < 600 ? 'text-red-500' : ''}`}>{fmt(secs)}</span>
-        {!submitted && (
-          <button onClick={() => setRunning(!running)} className="p-1.5 rounded-lg glass" aria-label={running ? 'Pause' : 'Resume'}>
-            {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+        <Timer className={`w-4 h-4 ${st.secs < 600 && v.running ? 'text-red-500' : 'text-cyan-500'}`} />
+        <span className={`font-mono text-sm font-bold ${st.secs < 600 && v.running ? 'text-red-500' : ''}`}>{fmt(st.secs)}</span>
+        {v.running && (
+          <button onClick={() => dispatch({ type: 'togglePause' })} className="p-1.5 rounded-lg glass" aria-label={st.paused ? 'Resume' : 'Pause'}>
+            {st.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
           </button>
         )}
-        <span className="ml-auto text-xs font-bold text-green-500">{score.total}/{score.max}</span>
-        {!submitted && <button onClick={finish} className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold">Finish</button>}
+        <span className="ml-auto text-xs font-bold text-muted-foreground">{statusLabel}</span>
+        {v.canFinish && <button onClick={() => setDialog('finish')} className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold">Finish</button>}
       </div>
 
-      {submitted && (
+      {v.paused && (
+        <div className="glass-strong rounded-2xl p-3 text-xs text-amber-500 text-center">
+          Paused. The timer has stopped and answering is locked. Tap resume to carry on.
+        </div>
+      )}
+
+      {v.running && !v.paused && (
+        <p className="text-[11px] text-muted-foreground text-center">Answers are not marked during the paper. Model answers, marks and your score appear after you Finish.</p>
+      )}
+
+      {st.phase === PHASES.REVIEW && (
+        <div className="glass-strong rounded-2xl p-4 text-center space-y-2">
+          <Trophy className="w-8 h-8 text-yellow-400 mx-auto" />
+          <p className="text-sm font-bold">{st.endedBy === 'time' ? "Time's up" : 'Paper finished'} · answers locked</p>
+          <p className="text-xs text-muted-foreground">Check each written answer against its model answer and tap your self-mark. Then save your score. Until you save, this attempt is not in Past papers.</p>
+          <p className="text-xl font-bold">{score.total} / {score.max}</p>
+          <button onClick={() => setDialog('save')} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white text-sm font-bold">Save my score</button>
+        </div>
+      )}
+
+      {st.phase === PHASES.SAVED && (
         <div className="glass-strong rounded-2xl p-5 text-center">
           <Trophy className="w-10 h-10 text-yellow-400 mx-auto mb-2" />
           <p className="text-2xl font-bold">{score.total} / {score.max}</p>
           <p className="text-sm text-muted-foreground">{Math.round((score.total / score.max) * 100)}% · Section A {score.mcq + score.short}/{score.aMax} · Section B {score.bestB}/{score.bMax}</p>
-          <p className="text-xs text-muted-foreground mt-2">Section B counts your best {p.B.attempt} questions. Written answers are self-marked — be honest with yourself!</p>
+          <p className="text-xs text-muted-foreground mt-2">Saved to Past papers. {xp > 0 ? `+${xp} XP for your first save of this paper.` : 'No XP: this paper number was saved before.'} Section B counts your best {p.B.attempt} questions.</p>
           <ShareScoreButton className="mt-3 w-full" card={() => ({
             title: p.title, subtitle: `${p.board} pattern · practice paper`,
             value: `${score.total}/${score.max}`, outOf: `${Math.round((score.total / score.max) * 100)}%`,
             percent: Math.round((score.total / score.max) * 100),
-            stats: [['Section A', `${score.mcq + score.short}/${score.aMax}`], ['Section B', `${score.bestB}/${score.bMax}`], ['Time', fmt(p.minutes * 60 - secs)]],
+            stats: [['Section A', `${score.mcq + score.short}/${score.aMax}`], ['Section B', `${score.bestB}/${score.bMax}`], ['Time', fmt(p.minutes * 60 - st.secs)]],
           })} />
         </div>
       )}
@@ -115,8 +154,8 @@ function PaperView({ paper, onFinish }) {
         <button onClick={() => pdf(false)} disabled={!!busy} className="glass rounded-xl py-2.5 text-xs font-bold text-cyan-500 flex items-center justify-center gap-1.5">
           {busy === 'paper' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Paper PDF
         </button>
-        <button onClick={() => pdf(true)} disabled={!!busy} className="glass rounded-xl py-2.5 text-xs font-bold text-green-500 flex items-center justify-center gap-1.5">
-          {busy === 'key' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Answer key PDF
+        <button onClick={() => pdf(true)} disabled={!!busy || !v.showAnswers} className="glass rounded-xl py-2.5 text-xs font-bold text-green-500 flex items-center justify-center gap-1.5 disabled:opacity-50">
+          {busy === 'key' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} {v.showAnswers ? 'Answer key PDF' : 'Answer key (after Finish)'}
         </button>
       </div>
 
@@ -125,24 +164,27 @@ function PaperView({ paper, onFinish }) {
         <p className="text-xs font-bold text-muted-foreground mt-3 mb-2">Question 1 — choose the correct option [1 mark each]</p>
         <div className="space-y-2">
           {paper.sectionA.mcqs.map((q, i) => {
-            const picked = mcqPicks[i];
-            const show = picked !== undefined;
+            const picked = st.mcq[i];
+            const reveal = v.showAnswers;
             return (
               <div key={i} className="glass rounded-xl p-3">
                 <p className="text-sm mb-2"><span className="font-bold text-cyan-500">({i + 1})</span> {q.q}</p>
                 <div className="grid gap-1.5">
                   {q.options.map((o, k) => {
                     const right = k === q.answer, mine = picked === k;
+                    const tone = reveal
+                      ? (right ? 'bg-green-500/15 text-green-600 dark:text-green-400' : mine ? 'bg-red-500/15 text-red-500' : 'opacity-50')
+                      : (mine ? 'bg-cyan-500/20 ring-1 ring-cyan-500' : 'glass hover:bg-cyan-500/10');
                     return (
-                      <button key={k} disabled={show} onClick={() => setMcqPicks({ ...mcqPicks, [i]: k })}
-                        className={`text-left text-xs px-3 py-2 rounded-lg flex items-center gap-2 ${show ? (right ? 'bg-green-500/15 text-green-600 dark:text-green-400' : mine ? 'bg-red-500/15 text-red-500' : 'opacity-50') : 'glass hover:bg-cyan-500/10'}`}>
-                        {show && right && <Check className="w-3.5 h-3.5" />}{show && mine && !right && <X className="w-3.5 h-3.5" />}
+                      <button key={k} disabled={!v.answersOpen} onClick={() => dispatch({ type: 'pick', i, k })}
+                        className={`text-left text-xs px-3 py-2 rounded-lg flex items-center gap-2 disabled:cursor-not-allowed ${tone}`}>
+                        {reveal && right && <Check className="w-3.5 h-3.5" />}{reveal && mine && !right && <X className="w-3.5 h-3.5" />}
                         <span>({'abcd'[k]}) {o}</span>
                       </button>
                     );
                   })}
                 </div>
-                {show && q.explanation && <p className="text-[11px] text-muted-foreground mt-2">{q.explanation}</p>}
+                {reveal && q.explanation && <p className="text-[11px] text-muted-foreground mt-2">{q.explanation}</p>}
               </div>
             );
           })}
@@ -150,32 +192,59 @@ function PaperView({ paper, onFinish }) {
         <p className="text-xs font-bold text-muted-foreground mt-4 mb-2">Question 2 — answer briefly [{p.A.shortMarks} marks each]</p>
         <div className="space-y-2">
           {paper.sectionA.shorts.map((q, i) => (
-            <WrittenQuestion key={i} label={`(${i + 1})`} q={q} marks={p.A.shortMarks} value={shortMarks[i]}
-              onMark={m => setShortMarks({ ...shortMarks, [i]: m })} lessonTitle={paper.lessonTitle(q.lessonId)} />
+            <WrittenAnswer key={i} label={`(${i + 1})`} q={q} marks={p.A.shortMarks} text={st.short[i]} locked={!v.answersOpen}
+              review={v.showAnswers} canSelfMark={v.canSelfMark} selfValue={st.selfShort[i]} lessonTitle={paper.lessonTitle(q.lessonId)}
+              onType={text => dispatch({ type: 'typeShort', i, text })} onSelfMark={m => dispatch({ type: 'selfShort', i, m })} />
           ))}
         </div>
       </div>
 
       <div className="glass-strong rounded-2xl p-4">
         <h3 className="text-sm font-bold">Section B <span className="text-muted-foreground font-normal">({score.bMax} marks · attempt any {p.B.attempt})</span></h3>
+        {v.running && (
+          <p className="text-[11px] mt-1 text-muted-foreground">Questions started: <b>{started} of {p.B.attempt}</b>. You can start at most {p.B.attempt}; the rest stay locked.</p>
+        )}
         <div className="space-y-4 mt-3">
           {paper.sectionB.map((b, bi) => (
             <div key={bi}>
               <p className="text-xs font-bold mb-2">Question {bi + 3} <span className="text-muted-foreground font-normal">· {b.unit}</span></p>
               <div className="space-y-2">
-                {b.parts.map((q, pi) => (
-                  <WrittenQuestion key={pi} label={`(${'abc'[pi]})`} q={q} marks={p.B.partMarks} value={longMarks[`${bi}-${pi}`]}
-                    onMark={m => setLongMarks({ ...longMarks, [`${bi}-${pi}`]: m })} lessonTitle={paper.lessonTitle(q.lessonId)} />
-                ))}
+                {b.parts.map((q, pi) => {
+                  const key = `${bi}-${pi}`;
+                  const limited = !canStartLong(st, key);
+                  return (
+                    <WrittenAnswer key={pi} label={`(${'abc'[pi]})`} q={q} marks={p.B.partMarks} text={st.long[key]}
+                      locked={!v.answersOpen || limited} limited={v.running && limited} review={v.showAnswers} canSelfMark={v.canSelfMark}
+                      selfValue={st.selfLong[key]} lessonTitle={paper.lessonTitle(q.lessonId)}
+                      onType={text => dispatch({ type: 'typeLong', key, text })} onSelfMark={m => dispatch({ type: 'selfLong', key, m })} />
+                  );
+                })}
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {!submitted && (
-        <button onClick={finish} className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold">Finish paper &amp; see score</button>
+      {v.canFinish && (
+        <button onClick={() => setDialog('finish')} className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold">Finish paper</button>
       )}
+
+      <AlertDialog open={dialog !== null} onOpenChange={o => { if (!o) setDialog(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{dialog === 'finish' ? 'Finish the paper?' : 'Save this score?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {dialog === 'finish'
+                ? 'Your answers will be locked and cannot be changed. The timer stops, and the model answers open so you can check your written answers.'
+                : 'Your self-marks become final and this score is saved to Past papers. It cannot be changed after this.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep working</AlertDialogCancel>
+            <AlertDialogAction onClick={confirm}>{dialog === 'finish' ? 'Finish paper' : 'Save score'}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -224,10 +293,13 @@ function ExamPracticeInner() {
   const paper = useMemo(() => (paperNo ? buildPaper(selectedClass, paperNo) : null), [selectedClass, paperNo]);
   const nextNo = (history.reduce((m, h) => Math.max(m, h.paperNo || 0), 0) || 0) + 1;
 
-  const onFinish = (score) => {
-    const entry = { paperNo, total: score.total, max: score.max, date: new Date().toISOString() };
-    updateProgress(selectedClass, { examHistory: [entry, ...history].slice(0, 30) });
-    addXP(selectedClass, Math.round(20 + (score.total / score.max) * 80));
+  // Saving writes the score that was shown. XP is given once per paper number.
+  const onSave = (score) => {
+    const xp = xpForSave(history, paperNo, score);
+    updateProgress(selectedClass, { examHistory: [historyEntry(paperNo, score), ...history].slice(0, 30) });
+    if (xp > 0) addXP(selectedClass, xp);
+    toast({ title: `Paper #${paperNo} saved: ${score.total}/${score.max}`, description: xp > 0 ? `+${xp} XP for your first save of this paper.` : 'No XP: you have saved this paper before.' });
+    return xp;
   };
 
   if (!pattern) return null;
@@ -256,7 +328,7 @@ function ExamPracticeInner() {
           <OfficialPapers classId={selectedClass} />
 
           <div className="grid grid-cols-2 gap-2 mb-4">
-            {[['paper', 'Sample papers', FileText], ['bank', 'Question bank', BookOpen]].map(([id, label, Icon]) => (
+            {[['paper', 'Timed papers', FileText], ['bank', 'Practice (open-book)', BookOpen]].map(([id, label, Icon]) => (
               <button key={id} onClick={() => setTab(id)}
                 className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${tab === id ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'glass'}`}>
                 <Icon className="w-4 h-4" /> {label}
@@ -287,7 +359,10 @@ function ExamPracticeInner() {
               <p className="text-[11px] text-muted-foreground text-center">Every paper is different and covers every unit. Download it as a PDF to write on paper.</p>
             </div>
           ) : (
-            <QuestionBank classId={selectedClass} />
+            <div className="space-y-2">
+              <p className="text-[11px] text-muted-foreground text-center">Practice mode is open-book and untimed. Model answers and checks are here on purpose. Practice never changes your paper score.</p>
+              <QuestionBank classId={selectedClass} />
+            </div>
           )}
         </>
       )}
@@ -295,7 +370,7 @@ function ExamPracticeInner() {
       {paper && (
         <>
           <button onClick={() => setPaperNo(null)} className="text-xs text-cyan-500 mb-3">← All papers</button>
-          <PaperView key={paperNo} paper={paper} onFinish={onFinish} />
+          <PaperView key={paperNo} paper={paper} onSave={onSave} />
         </>
       )}
     </div>

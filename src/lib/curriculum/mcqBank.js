@@ -142,7 +142,7 @@ const B = {
   ],
   c9_c_2: [
     ['1 byte equals:', ['4 bits', '8 bits', '16 bits', '1024 bits'], 1, '8 bits = 1 byte.'],
-    ['1 KB equals:', ['1000 bits', '1024 bytes', '1024 KB', '8 bytes'], 1, 'Binary prefix.'],
+    ['1 KB equals:', ['1000 bits', '1024 bytes', '1000 bytes', '8 bytes'], 1, 'Binary prefix: 1 KB = 1024 bytes. A decimal reading (1000 bytes) is the common mistake.'],
     ['A nibble is:', ['2 bits', '4 bits', '8 bits', '16 bits'], 1, 'Half a byte.'],
     ['Which is the correct order of the processing cycle?', ['Output–Input–Process', 'Input–Process–Output', 'Process–Input–Output', 'Storage–Output–Input'], 1, 'Input → Process → Output (→ Storage).'],
   ],
