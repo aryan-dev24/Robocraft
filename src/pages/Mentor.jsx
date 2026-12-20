@@ -21,7 +21,7 @@ export default function Mentor() {
             <Sparkles className="w-6 h-6 text-cyan-400" />
           </div>
           <h2 className="font-bold mb-1">RoboMentor is coming soon</h2>
-          <p className="text-sm text-muted-foreground mb-5">The AI teacher isn't switched on yet. Meanwhile, everything else works — even offline:</p>
+          <p className="text-sm text-muted-foreground mb-5">The AI teacher isn't switched on yet. Meanwhile, lessons and tools still work — most of them even offline:</p>
           <div className="grid gap-2 text-left">
             <button onClick={() => navigate('/learn')} className="glass rounded-xl p-3 flex items-center gap-3 hover:bg-cyan-500/5"><BookOpen className="w-5 h-5 text-cyan-400" /><span className="text-sm">Lessons, flashcards & quizzes</span></button>
             <button onClick={() => navigate('/lab')} className="glass rounded-xl p-3 flex items-center gap-3 hover:bg-cyan-500/5"><Wrench className="w-5 h-5 text-orange-400" /><span className="text-sm">Build & simulate circuits in the Lab</span></button>

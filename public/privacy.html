@@ -23,35 +23,40 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <main id="main">
 <h1>RoboCraft Privacy Policy</h1>
-<p class="muted">Last updated: 22 October 2026</p>
+<p class="muted">Last updated: 20 December 2026</p>
 
 <p>RoboCraft is a learning app for every student studying Robotics, Artificial Intelligence and Python. This policy explains what information the app uses, why, and the choices you have. We wrote it in plain language because most of our users are students.</p>
 
 <h2>1. You can use RoboCraft without an account</h2>
-<p>In <b>guest mode</b> everything you do (lessons completed, quiz scores, saved designs, practical-file entries, code you write) is stored <b>only on your device</b>. Nothing is sent to us.</p>
+<p>In <b>guest mode</b> your progress (lessons completed, quiz scores, saved designs, practical-file entries, code you write) is stored <b>on your device</b> and is not synced to us. There are a few exceptions, explained below: if you use an <b>AI feature</b>, the text that feature needs is sent to our AI service (section 3); if you <b>report a problem</b>, your report is kept on your device and sent to us only after you sign in (section 2); and lesson <b>videos</b> load from YouTube (section 3b). Nothing else about your guest progress leaves your device.</p>
 
 <h2>2. Information we collect if you create an account</h2>
 <table>
   <tr><th>Data</th><th>Why</th><th>Where it is stored</th></tr>
   <tr><td>Email address and display name</td><td>To sign you in and reset your password</td><td>Google Firebase Authentication</td></tr>
   <tr><td>Learning progress (class, chapters completed, scores, XP, streaks, settings)</td><td>To sync your progress across devices</td><td>Google Cloud Firestore, in a record only you can read</td></tr>
-  <tr><td>Leaderboard nickname, emoji avatar, class, weekly XP and optional group code</td><td>Only if you choose to join the leaderboard</td><td>Cloud Firestore (visible to other signed-in students)</td></tr>
-  <tr><td>Problem reports you send (the message you type, the page, and the AI text you are reporting)</td><td>To fix mistakes and remove unsafe AI replies</td><td>Cloud Firestore (not visible to other users)</td></tr>
+  <tr><td>Leaderboard nickname, emoji avatar, class, weekly XP and optional group code</td><td>When you are signed in and earn XP, your weekly score is published to your class leaderboard under a nickname (not your real name). You can hide yourself any time with "Hide me from the leaderboard" on the Leaderboard screen. Preset-emoji "high-fives" between students are also stored.</td><td>Cloud Firestore (visible to other signed-in students unless you hide yourself)</td></tr>
+  <tr><td>AI projects you choose to save</td><td>So you can reopen them later</td><td>Cloud Firestore, in a record only you can read</td></tr>
+  <tr><td>Robot Gallery photo, caption and nickname — only if you choose to share one</td><td>To show your robot to other students, after we approve the post. The photo is shrunk and re-encoded in your browser first, which removes location and camera metadata.</td><td>Cloud Firestore (approved posts are visible to other signed-in students)</td></tr>
+  <tr><td>Problem reports (the message you type, the page you were on, your class, and the AI text you are reporting, if any)</td><td>To fix mistakes and remove unsafe AI replies. Reports are sent only while you are signed in; as a guest your report stays queued on your device and goes out with your next report after you sign in.</td><td>Cloud Firestore (not visible to other users)</td></tr>
 </table>
-<p>We do <b>not</b> collect your phone number, contacts, photos, precise location, or advertising ID. There are <b>no ads</b> in RoboCraft and we <b>never sell</b> personal information.</p>
+<p>We do <b>not</b> collect your phone number, contacts, precise location, or advertising ID, and we <b>never sell</b> personal information. Photos are used only if you choose one yourself: a photo avatar stays on your device, and a Robot Gallery photo is sent only when you tap share (see the table above). RoboCraft itself shows <b>no ads</b> — but lesson videos play through YouTube, which may show its own ads (section 3b).</p>
 
 <h2>3. AI features</h2>
-<p>When you use an AI feature (AI Mentor, "explain differently", the AI examiner, project ideas), the text that feature needs is sent to the RoboCraft AI service, which runs on Cloudflare Workers AI, to generate a reply. For the AI examiner that means the question, the model answer and the answer you typed. The keyword check in Exam Corner and Exam Prep runs only on your device and sends nothing. It is checked by an automatic safety filter. We do not attach your name or email to these requests. Replies are kept on your device for up to 7 days so that repeated questions are answered faster, and the service may cache identical requests. AI replies can be wrong — every AI reply has a <b>Report</b> button, and your teacher's marking is always final.</p>
+<p>AI features work the same in guest mode and signed in: when you use one, the text that feature needs is sent over the internet to the RoboCraft AI service, which runs on Cloudflare Workers AI, to generate a reply. For example, AI Mentor sends your question and the conversation so far; the AI examiner sends the question, the model answer and the answer you typed; project and code helpers send the idea or code you typed. The text you type is checked by an automatic safety filter. We do not attach your name or email to these requests; like any website, the service sees your device's IP address, which it uses to limit how many requests one connection can make.</p>
+<p>To answer faster, the service may keep a copy of an identical request and its reply for up to 7 days, and some lesson replies (not your free-text questions) are cached on your device for up to 7 days. The <b>keyword check</b> in Exam Corner and Exam Prep is different: it runs only on your device and sends nothing. AI replies can be wrong — AI replies have a <b>Report</b> button, and your teacher's marking is always final. Please do not type personal details (your full name, school, phone number or address) into AI features.</p>
+<h2>3b. Lesson videos (YouTube)</h2>
+<p>Some lessons and Python videos are hosted on YouTube. The video thumbnail loads from YouTube when the lesson opens, and the video itself loads from YouTube (youtube-nocookie.com) only when you tap play. That means your device connects to Google/YouTube, whose own privacy policy applies to that connection, and YouTube may show its own ads in the video. RoboCraft does not control those ads.</p>
 
 <h2>4. Data that stays on your device</h2>
-<p>Saved 3-D designs, Arduino code, practical-file details (name, roll number, school), downloaded PDFs, and app preferences are kept in your device's storage. They are deleted when you clear the app's data or uninstall the app.</p>
+<p>Saved 3-D designs, Arduino code, practical-file details (name, roll number, school), a photo avatar if you set one, queued problem reports, cached AI replies, downloaded PDFs, and app preferences are kept in your device's storage — even when you are signed in, only your learning progress, saved AI projects and the items in section 2 sync. On-device data is deleted when you clear the app's data, use "Clear guest data on this device" / delete your account in Settings, or uninstall the app.</p>
 
 <h2>4b. Cookies and local storage</h2>
-<p>RoboCraft sets <b>no advertising or tracking cookies</b>. It uses your browser's local storage to remember your class, theme, progress, saved designs and circuits, and (when signed in) a Firebase session token so you stay logged in. You can clear all of it from your browser settings or by uninstalling the app; nothing in it is shared with anyone else.</p>
+<p>RoboCraft itself sets <b>no advertising or tracking cookies</b> (YouTube may set its own cookies when a lesson video loads — see section 3b). It uses your browser's local storage to remember your class, theme, progress, saved designs and circuits, and (when signed in) a Firebase session token so you stay logged in. You can clear all of it from your browser settings or by uninstalling the app. It is not shared with anyone else, except for the specific things you choose to send: AI requests, problem reports, synced progress and the other items described above.</p>
 
 <h2>5. Permissions</h2>
 <ul>
-  <li><b>Internet</b> — to sign in, sync progress, load Python, and use AI features.</li>
+  <li><b>Internet</b> — to sign in, sync progress, load Python, watch lesson videos, send problem reports, and use AI features. After your first visit, most lessons and tools also work offline; AI features, videos, sign-in, sync and the leaderboard need internet.</li>
   <li><b>Notifications</b> (optional) — study reminders that you switch on yourself. You can turn them off in Settings.</li>
 </ul>
 
@@ -62,10 +67,10 @@
 <p>Data is sent over encrypted connections (HTTPS). Firestore security rules allow each student to read and write only their own progress record.</p>
 
 <h2>8. Deleting your data</h2>
-<p>Open <b>Settings → Delete account</b> in the app. This permanently deletes your account and your synced progress. You can also email us (below) to request deletion; we will complete it within 30 days. Leaderboard entries are removed when you delete your account or leave the leaderboard.</p>
+<p><b>Guests</b> have no account to delete: open <b>Settings → Clear guest data on this device</b> to permanently remove your progress and saved data from that device. <b>Signed-in students:</b> open <b>Settings → Delete account</b>. This permanently deletes your account, your synced progress, your leaderboard entry and your saved AI projects, and clears RoboCraft's data on that device. It does not automatically delete Robot Gallery posts, problem reports or high-fives you already sent — email us (below) and we will delete those too, within 30 days. You can also email us to request deletion of everything.</p>
 
 <h2>9. Service providers</h2>
-<p>Google Firebase (authentication and database) — <a href="https://firebase.google.com/support/privacy">firebase.google.com/support/privacy</a>; Cloudflare Workers AI (AI replies) — <a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a>; jsDelivr CDN (downloads the Python interpreter, no personal data).</p>
+<p>Google Firebase (authentication and database) — <a href="https://firebase.google.com/support/privacy">firebase.google.com/support/privacy</a>; Cloudflare Workers AI (AI replies) — <a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a>; YouTube/Google (lesson video thumbnails and playback) — <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>; jsDelivr CDN (downloads the Python interpreter, no personal data).</p>
 
 <h2>10. Changes</h2>
 <p>If we change this policy we will update the date above and, for important changes, tell you in the app.</p>

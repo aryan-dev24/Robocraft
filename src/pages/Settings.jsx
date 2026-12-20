@@ -274,7 +274,7 @@ export default function Settings() {
         style={{ animationDelay: '0.22s' }}
       >
         <Trash2 className="w-5 h-5" />
-        <span className="font-medium text-sm">Delete Account</span>
+        <span className="font-medium text-sm">{user && !isGuest ? 'Delete account' : 'Clear guest data on this device'}</span>
       </button>
 
       {/* Logout */}
@@ -298,9 +298,9 @@ export default function Settings() {
             <div className="w-14 h-14 rounded-full bg-red-500/15 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-7 h-7 text-red-400" />
             </div>
-            <h3 className="font-bold text-lg text-center mb-2">Delete Account?</h3>
+            <h3 className="font-bold text-lg text-center mb-2">{user && !isGuest ? 'Delete account?' : 'Clear guest data on this device?'}</h3>
             <p className="text-sm text-muted-foreground text-center mb-4">
-              {user && !isGuest ? 'This permanently deletes your RoboCraft account and all saved progress, on every device. This cannot be undone.' : 'This will permanently remove all your progress, achievements, and saved data from this device. This action cannot be undone.'}
+              {user && !isGuest ? 'This permanently deletes your RoboCraft account, your synced progress, your leaderboard entry and your saved AI projects, and clears RoboCraft data on this device. Robot Gallery posts and problem reports you already sent are not deleted automatically — email us to remove those. This cannot be undone.' : 'You are a guest, so there is no account to delete. This permanently removes your progress, achievements and saved data from this device only. This cannot be undone.'}
             </p>
             <p className="text-xs text-muted-foreground text-center mb-3">
               Type <span className="font-bold text-red-400">DELETE</span> to confirm:
@@ -333,7 +333,7 @@ export default function Settings() {
                 disabled={deleteConfirm !== 'DELETE' || isDeleting || (needsPassword && !deletePassword)}
                 className="flex-1 py-3 rounded-xl bg-red-600 text-white font-bold text-sm disabled:opacity-40 hover:bg-red-700 transition-colors"
               >
-                {isDeleting ? 'Deleting...' : 'Delete'}
+                {isDeleting ? (user && !isGuest ? 'Deleting...' : 'Clearing...') : (user && !isGuest ? 'Delete account' : 'Clear guest data')}
               </button>
             </div>
           </div>

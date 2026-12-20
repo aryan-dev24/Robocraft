@@ -26,16 +26,16 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <main id="main">
 <h1>Security</h1>
-<p class="muted">Last updated: 23 October 2026</p>
+<p class="muted">Last updated: 20 December 2026</p>
 
 <h2>How your data is protected</h2>
 <ul>
   <li><b>In transit:</b> every connection uses HTTPS/TLS. The app makes no plain-HTTP requests.</li>
   <li><b>At rest:</b> accounts and progress live in Google Firebase (Authentication and Cloud Firestore). Firestore security rules let each student read and write only their own record; problem reports are write-only and cannot be read back by other users.</li>
-  <li><b>Guest mode:</b> if you do not create an account, nothing leaves your device.</li>
+  <li><b>Guest mode:</b> if you do not create an account, your progress stays on your device and is not synced. The exceptions are the ones you trigger yourself: AI features send the text they need to our AI service, problem reports are queued on your device and sent only after you sign in, and lesson videos load from YouTube. See the <a href="./privacy.html">privacy policy</a>.</li>
   <li><b>On the page:</b> a Content-Security-Policy restricts what the site may load and where it may connect.</li>
   <li><b>Least data:</b> no phone number, contacts, photos, precise location or advertising ID are collected, and nothing is sold. See the <a href="./privacy.html">privacy policy</a>.</li>
-  <li><b>AI requests</b> are sent to a Cloudflare Worker without your name or e-mail attached, and are checked by a safety filter.</li>
+  <li><b>AI requests</b> are sent to a Cloudflare Worker without your name or e-mail attached, and and the text you type is checked by a safety filter.</li>
 </ul>
 
 <h2>Reporting a vulnerability</h2>

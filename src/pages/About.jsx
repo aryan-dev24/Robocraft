@@ -218,7 +218,7 @@ const STATS = [
   [105, '', '+', 'Robotics & AI lessons'],
   [3, '', '', 'Classes: 9, 10 and 11'],
   [32, '', '', 'Python lessons, beginner to advanced'],
-  [100, '', '%', 'Free, with no ads'],
+  [100, '', '%', 'Free, no ads of our own'],
 ];
 
 const CSS = `
@@ -287,7 +287,7 @@ const FEATURES = [
   ['🐍', 'Learn Python', '32 lessons from beginner to advanced, Hindi videos, quizzes and projects.'],
   ['🛠️', '3D Design Studio', 'Build robots from realistic parts and test them in a 3D arena.'],
   ['⚡', 'Circuit lab', 'Wire up circuits and see them work, safely, on your phone.'],
-  ['📝', 'Practical file maker', 'Type what you need and get a complete, tested practical file.'],
+  ['📝', 'Practical file practice', 'Draft a practice scaffold for your practical file, then write, run and verify each program yourself.'],
   ['🏆', 'XP, coins & shop', 'Streaks, levels and rewards that make learning feel like a game.'],
 ];
 
@@ -378,8 +378,8 @@ export default function About() {
         <Reveal className="rounded-3xl p-6 border border-cyan-400/20 bg-gradient-to-br from-cyan-500/10 via-blue-600/10 to-fuchsia-600/10">
           <h2 className="text-2xl font-black mb-3">My promise</h2>
           <ul className="space-y-2 text-slate-300 text-sm">
-            <li>✅ RoboCraft is free to use, with no ads.</li>
-            <li>🔒 Your data stays private. <a href={`${BASE}privacy.html`} className="text-cyan-300 underline">Privacy policy</a></li>
+            <li>✅ RoboCraft is free to use, with no ads of our own. (Lesson videos play through YouTube, which may show its own ads.)</li>
+            <li>🔒 As a guest your progress stays on your device, and we never sell your data. <a href={`${BASE}privacy.html`} className="text-cyan-300 underline">Privacy policy</a></li>
             <li>💬 I keep improving it based on what students tell me.</li>
           </ul>
           <div className="flex flex-wrap gap-2 mt-5">
