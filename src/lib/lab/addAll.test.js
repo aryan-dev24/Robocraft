@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { planAddAll } from './addAll.js';
+import { planAddAll, layoutBuild } from './addAll.js';
+import { makeSafeBuild } from './safeBuild.js';
+import { getDef } from './labComponents.js';
 
 describe('Add All plan', () => {
   it('adds the whole recommendation to an empty project', () => {
@@ -31,5 +33,27 @@ describe('Add All plan', () => {
     const first = planAddAll([], ['arduino_uno', 'led']);
     const second = planAddAll([...[], ...first.add], ['arduino_uno', 'led']);
     expect(second.add).toEqual([]);
+  });
+  it('layoutBuild places a wired build with no Uno overlap (audit Add All)', () => {
+    const safe = makeSafeBuild({
+      prompt: 'Build a smart dustbin',
+      types: ['arduino_uno', 'ultrasonic', 'led', 'buzzer', 'aa_battery'],
+      boardType: 'arduino_uno', plan: [],
+    });
+    expect(safe.ok).toBe(true);
+    let n = 0;
+    const { placed, wires } = layoutBuild(safe.types, safe.guide, () => `id${n++}`);
+    expect(placed).toHaveLength(safe.types.length);
+    expect(wires).toHaveLength(safe.guide.length);
+    const board = placed[0];
+    const bw = getDef(board.type).w, bh = getDef(board.type).h;
+    for (const part of placed.slice(1)) {
+      const d = getDef(part.type);
+      const overlap = part.x < board.x + bw && part.x + d.w > board.x && part.y < board.y + bh && part.y + d.h > board.y;
+      expect(overlap, `${part.type} overlaps the Uno`).toBe(false);
+    }
+    // every wire endpoint references a placed part
+    const ids = new Set(placed.map(p => p.id));
+    wires.forEach(w => { expect(ids.has(w.from.compId)).toBe(true); expect(ids.has(w.to.compId)).toBe(true); });
   });
 });

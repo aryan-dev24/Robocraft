@@ -8,7 +8,7 @@ const EXAMPLES = [
   'Build an automatic plant watering system',
   'Build an obstacle avoiding robot',
   'Build a smart dustbin',
-  'Build a temperature monitoring system',
+  'Build a light-sensing street lamp',
   'Build a servo-controlled door',
   'Build my own robot',
 ];
@@ -111,7 +111,7 @@ Recommend 3-6 component ids from the list to build this (include the board if ne
                   );
                 })}
               </div>
-              <button onClick={() => onAddComponents(result.components)}
+              <button onClick={() => onAddComponents(result)}
                 className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold hover:neon-glow transition-all">
                 <Plus className="w-4 h-4" /> Add All Components
               </button>

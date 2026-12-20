@@ -349,15 +349,27 @@ export function assignWiring(componentTypes, boardType) {
 
   const powerPinId = isEsp ? '3V3' : '5V';
   const seen = {};
+  // I2C lives on A4 (SDA) / A5 (SCL) on Uno/Nano, GPIO21/22 on ESP32.
+  const i2cPin = (pinId) => {
+    const id = boardType === 'esp32' ? (pinId === 'SDA' ? 'D21' : 'D22') : (pinId === 'SDA' ? 'A4' : 'A5');
+    return boardDef.pins.find(p => p.id === id) || null;
+  };
   componentTypes.forEach(t => {
     const def = getDef(t);
     if (!def || isBoard(t)) return;
+    // A battery / power supply is a power SOURCE: its + terminal must never
+    // be assigned to a digital pin (that was the "D6 -> AA Battery P" fault).
+    // Generated builds run from the board's USB/5V rail instead.
+    if (['battery', 'aa_battery', 'power_supply'].includes(t)) return;
     const inst = seen[t] || 0; seen[t] = inst + 1; // which copy of this part type (0, 1, ...)
     def.pins.forEach(pin => {
       // Power and ground rails are shared: every part may use the same 5V (or 3V3) and GND pin.
       if (pin.type === 'power') {
         const bp = boardDef.pins.find(p => p.id === powerPinId) || boardDef.pins.find(p => p.type === 'power');
         if (bp) guide.push({ compType: t, compPin: pin.id, inst, boardPin: bp.id });
+      } else if (pin.type === 'data') { // I2C SDA/SCL
+        const bp = i2cPin(pin.id);
+        if (bp && !used.has(bp.id)) guide.push({ compType: t, compPin: pin.id, inst, boardPin: take(bp.id) });
       } else if (pin.type === 'ground' || pin.type === 'minus') { // 'minus' = an LED cathode: it returns to GND
         const bp = boardDef.pins.find(p => p.type === 'ground');
         if (bp) guide.push({ compType: t, compPin: pin.id, inst, boardPin: bp.id });

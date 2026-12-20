@@ -24,6 +24,10 @@ const PART_WORDS = {
   push_button: /\bbutton/i,
   ldr: /\bLDR\b|light sensor/i,
   potentiometer: /potentiometer/i,
+  breadboard: /breadboard/i,
+  battery: /\bbattery\b/i,
+  aa_battery: /\bbattery\b/i,
+  power_supply: /power supply/i,
 };
 
 // Projects where a moving part is needed to open or close something.
@@ -55,7 +59,20 @@ export function makeSafeBuild({ prompt = '', types = [], boardType, plan = [] })
 
   // 1. Only known, non-board parts. Resistors are not taken from the AI: one is added per LED below.
   // Repeated LEDs are kept (each is a separate part); other repeats are dropped.
+  // Temperature/humidity projects need a sensor the catalog does not have.
+  // Refuse honestly instead of generating a design with no sensor in it.
+  if (/temperature|thermometer|humidity|weather station/i.test(prompt)) {
+    return { ok: false, refusal: 'RoboCraft does not have a temperature sensor in the lab yet, so I cannot make a safe temperature build. Try a light, distance or motion project, or start from scratch.' };
+  }
   let list = types.filter(t => getDef(t) && !isBoard(t) && t !== 'resistor');
+  // Power sources and breadboards are not wired to board pins: a battery +
+  // terminal on a digital pin is unsafe, and the guide cannot wire a
+  // breadboard. Drop them; the build runs from the board's 5V rail.
+  const droppedPower = list.filter(t => ['battery', 'aa_battery', 'power_supply', 'breadboard'].includes(t));
+  if (droppedPower.length) {
+    list = list.filter(t => !droppedPower.includes(t));
+    notes.push('Power comes from the board (USB / 5V rail) — no battery is wired to a pin.');
+  }
   list = list.filter((t, i) => t === 'led' || list.indexOf(t) === i);
 
   // 2. The actuator the project needs.
@@ -100,6 +117,23 @@ export function makeSafeBuild({ prompt = '', types = [], boardType, plan = [] })
   const shorts = validateFreeBuild(placed.map(({ id, type }) => ({ id, type })), wires).issues.filter(i => i.type === 'error');
   const problems = [...faults.map(f => f.title), ...shorts.map(s => s.msg)];
   if (badPower) problems.push(`${nameOf(badPower.compType)} power pin is on ${badPower.boardPin}, not 5V or 3.3V`);
+  // A power source terminal on a signal pin is never acceptable.
+  const sourceOnSignal = guide.find(g => ['battery', 'aa_battery', 'power_supply'].includes(g.compType));
+  if (sourceOnSignal) problems.push(`${nameOf(sourceOnSignal.compType)} must not be wired to board pin ${sourceOnSignal.boardPin}`);
+  // Completeness: every pin of every listed part must appear in the guide
+  // (this catches e.g. an I2C LCD with SDA/SCL silently missing).
+  const guided = new Set(guide.flatMap(g => [
+    `${g.compType}#${g.inst}:${g.compPin}`,
+    ...(g.from ? [`${g.from.compType}#${g.from.inst}:${g.from.compPin}`] : []),
+  ]));
+  for (const part of placed) {
+    if (isBoard(part.type)) continue;
+    for (const pin of getDef(part.type).pins) {
+      if (!guided.has(`${part.type}#${part.inst}:${pin.id}`)) {
+        problems.push(`${nameOf(part.type)} pin ${pin.id} has no safe board pin`);
+      }
+    }
+  }
   if (problems.length) {
     return { ok: false, refusal: `I could not make a safe wiring for this project: ${problems.join('; ')}. Try a simpler project, or start from scratch.` };
   }

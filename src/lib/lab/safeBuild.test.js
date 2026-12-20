@@ -66,18 +66,42 @@ describe('Build Anything safety', () => {
     expect(r.refusal).toMatch(/Motor/);
   });
 
-  it('temperature monitor: a buzzer and an LED both get safe pins and the build is accepted', () => {
+  it('temperature monitor (audit example): refused honestly - no temperature sensor in the catalog', () => {
     const r = makeSafeBuild({
       prompt: 'Build a temperature monitoring system',
-      types: ['arduino_uno', 'buzzer', 'led', 'resistor'],
+      types: ['arduino_uno', 'aa_battery', 'lcd', 'led', 'buzzer'],
       boardType: 'arduino_uno',
-      plan: ['Connect the buzzer', 'Add a resistor to the LED', 'Connect a push button'],
+      plan: ['Connect the temperature sensor (not listed, use external)', 'Wire the LCD'],
+    });
+    expect(r.ok).toBe(false);
+    expect(r.refusal).toMatch(/temperature sensor/i);
+  });
+
+  it('smart dustbin (audit example): battery never wired to a digital pin', () => {
+    const r = makeSafeBuild({
+      prompt: 'Build a smart dustbin',
+      types: ['arduino_uno', 'ultrasonic', 'servo', 'led', 'buzzer', 'aa_battery', 'breadboard'],
+      boardType: 'arduino_uno',
+      plan: ['Put the parts on a breadboard', 'Connect the battery'],
     });
     expect(r.ok).toBe(true);
-    expect(r.types.filter(t => t === 'resistor')).toHaveLength(1); // AI resistor ignored; one per LED
-    // the step about a push button is dropped: there is no button on the list
-    expect(r.plan.join(' ')).not.toMatch(/button/i);
-    expect(r.plan.join(' ')).toMatch(/buzzer/i);
+    expect(r.types).not.toContain('aa_battery');
+    expect(r.types).not.toContain('breadboard');
+    // no guide step lands on a battery, and no D-pin feeds a power source
+    expect(r.guide.some(g => /battery/.test(g.compType))).toBe(false);
+    expect(r.plan.join(' ')).not.toMatch(/breadboard|battery/i);
+    expect(r.notes.join(' ')).toMatch(/5V rail/);
+  });
+
+  it('I2C LCD gets SDA on A4 and SCL on A5, never silently missing', () => {
+    const r = makeSafeBuild({
+      prompt: 'Build a distance display',
+      types: ['arduino_uno', 'ultrasonic', 'lcd'],
+      boardType: 'arduino_uno', plan: [],
+    });
+    expect(r.ok).toBe(true);
+    expect(r.guide.find(g => g.compType === 'lcd' && g.compPin === 'SDA')?.boardPin).toBe('A4');
+    expect(r.guide.find(g => g.compType === 'lcd' && g.compPin === 'SCL')?.boardPin).toBe('A5');
   });
 
   it('two LEDs get two resistors, one each, and both LEDs keep their own link', () => {

@@ -1,6 +1,7 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { LAB_COMPONENTS, getDef, pinLocalPos, pinWorldPos} from '@/lib/lab/labComponents';
 import PartArt from '@/components/lab/art/PartArt';
+import { wirePath } from '@/lib/lab/wirePath';
 
 const PIN_COLORS = { power:'#EF4444', ground:'#1F2937', digital:'#3B82F6', analog:'#22C55E', pwm:'#F97316', data:'#A78BFA', plus:'#EF4444', minus:'#1F2937', signal:'#EAB308', terminal:'#94A3B8' };
 
@@ -206,11 +207,10 @@ export default function Canvas({
     if (t.includes('digital')) return '#2563EB';
     return '#0EA5E9';
   };
-  const cable = (a, b) => {
-    const dx = Math.max(24, Math.abs(b.x - a.x) * 0.45);
-    const sag = Math.min(26, Math.abs(b.x - a.x) * 0.08 + 8);
-    return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y + sag}, ${b.x - dx} ${b.y + sag}, ${b.x} ${b.y}`;
-  };
+  // Route via pin-side stubs so neighbouring wires (HC-SR04 TRIG/ECHO)
+  // arrive perpendicular on their own pins instead of merging visually.
+  const cable = (a, sideA, b, sideB) => wirePath(a, sideA, b, sideB);
+  const sideOf = (def, pinId) => def?.pins.find(p => p.id === pinId)?.side || 'bottom';
 
   return (
     <div className="relative w-full h-full overflow-hidden lab-workplane">
@@ -255,13 +255,15 @@ export default function Canvas({
             const a = pinWorldPos(fc, fd, w.from.pinId), b = pinWorldPos(tc, td, w.to.pinId);
             if (!a || !b) return null;
             const col = wireColor(w, i);
-            const d = cable(a, b);
+            const d = cable(a, sideOf(fd, w.from.pinId), b, sideOf(td, w.to.pinId));
             return (
               <g key={w.id || i}>
                 <path d={d} stroke="rgba(15,23,42,0.18)" strokeWidth={6} strokeLinecap="round" fill="none" />
                 <path d={d} stroke={col} strokeWidth={4} strokeLinecap="round" fill="none" />
                 <path d={d} stroke="rgba(255,255,255,0.35)" strokeWidth={1} strokeLinecap="round" fill="none" />
                 {running && <path d={d} stroke="#fff" strokeWidth={1.6} strokeDasharray="4 7" className="wire-current" fill="none" />}
+                <circle cx={a.x} cy={a.y} r={3.2} fill={col} stroke="#fff" strokeWidth={1} />
+                <circle cx={b.x} cy={b.y} r={3.2} fill={col} stroke="#fff" strokeWidth={1} />
               </g>
             );
           })}

@@ -9,7 +9,8 @@ import {
 import { LAB_EXPERIMENTS, getExperiment, generateCode } from '@/lib/lab/labExperiments';
 import { starterBuild } from '@/lib/lab/starterBuild';
 import { validateTemplate, resolvePins } from '@/lib/lab/validateLab';
-import { planAddAll } from '@/lib/lab/addAll';
+import { planAddAll, layoutBuild } from '@/lib/lab/addAll';
+import { saveRecord, loadRecords } from '@/lib/localSave';
 import { createSimState, stepSim, simInputsFor } from '@/lib/lab/simulateLab';
 import {
   detectBoard, validateFreeBuild, resolveFreePins, freeWireStatuses,
@@ -56,10 +57,7 @@ export default function TinkercadLab({ onExit }) {
   const [experimentId, setExperimentId] = useState(null);
   // Read once, not on every render: a corrupt or oversized value would
   // otherwise throw in the middle of drawing the lab.
-  const [savedBuilds, setSavedBuilds] = useState(() => {
-    try { const v = JSON.parse(localStorage.getItem(BUILDS_KEY) || '[]'); return Array.isArray(v) ? v : []; }
-    catch { return []; }
-  });
+  const [savedBuilds, setSavedBuilds] = useState(() => loadRecords(BUILDS_KEY));
   const experiment = experimentId ? getExperiment(experimentId) : null;
   const free = !experiment;
 
@@ -98,6 +96,7 @@ export default function TinkercadLab({ onExit }) {
   const [showWelcome, setShowWelcome] = useState(true);
   const [showSaves, setShowSaves] = useState(false);
   const [wiringGuide, setWiringGuide] = useState(null);
+  const [buildTitle, setBuildTitle] = useState(null); // Build Anything goal, shown instead of 'Free build'
 
   // Look-alike parts (gear motor, AA battery…) are simulated as the part they behave like.
   const simComps = useMemo(() => forSim(components), [components]);
@@ -246,6 +245,24 @@ export default function TinkercadLab({ onExit }) {
     setShowWelcome(false);
     setTimeout(() => window.dispatchEvent(new CustomEvent('lab-fit')), 60);
   };
+  // Build Anything "Add All": place the whole generated build WIRED, below
+  // anything already on the canvas, and title it with the project goal.
+  const addBuild = (result) => {
+    if (!result?.components?.length) return;
+    snapshot();
+    const offsetY = components.length
+      ? Math.max(...components.map(c => (c.y || 0) + (getDef(c.type)?.h || 120))) + 160
+      : 0;
+    const { placed, wires: buildWires } = layoutBuild(result.components, result.guide, newId, offsetY);
+    setComponents(c => [...c, ...placed]);
+    setWires(w => [...w, ...buildWires]);
+    setExperimentId(null);
+    setBuildTitle(result.goal || 'My build');
+    setWiringGuide(result.guide || null);
+    setShowWelcome(false);
+    setTimeout(() => window.dispatchEvent(new CustomEvent('lab-fit')), 60);
+    toast({ title: 'Build added and wired', description: `${placed.length} parts, ${buildWires.length} wires — press Run to try it.` });
+  };
   const moveComponent = (id, x, y) => setComponents(c => c.map(p => p.id === id ? { ...p, x: Math.round(x), y: Math.round(y) } : p));
   const rotateSelected = () => { if (!selectedId) return; snapshot(); setComponents(c => c.map(p => p.id === selectedId ? { ...p, rot: ((p.rot || 0) + 90) % 360 } : p)); };
   const deleteSelected = () => {
@@ -255,12 +272,12 @@ export default function TinkercadLab({ onExit }) {
     setSelectedId(null);
   };
   // Clear empties the workbench (parts, wires, serial output). Undo brings it back.
-  const clearAll = () => { snapshot(); setUserCode(null); setCodeError(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setSerial([]); setRunning(false); setShowWelcome(true); setShowSerial(false); };
+  const clearAll = () => { snapshot(); setBuildTitle(null); setUserCode(null); setCodeError(null); setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); setWiringGuide(null); pendingRef.current = null; setSerial([]); setRunning(false); setShowWelcome(true); setShowSerial(false); };
   // Start From Scratch is a true free build: the template's title, objective,
   // checklist, code, serial output and validation are all dropped, not just hidden.
   const startFromScratch = () => {
     snapshot();
-    setExperimentId(null); setUserCode(null); setCodeError(null);
+    setExperimentId(null); setBuildTitle(null); setUserCode(null); setCodeError(null);
     setComponents([]); setWires([]); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
     setWiringGuide(null); setRunning(false); setSerial([]); setSimState(createFreeSimState()); setShowSerial(false);
     setShowWelcome(false); setShowTemplates(false); setShowComponents(false); setInspectorOpen(false);
@@ -288,7 +305,7 @@ export default function TinkercadLab({ onExit }) {
 
   const chooseExperiment = (id) => {
     const exp = getExperiment(id);
-    setExperimentId(id); setUserCode(null); setCodeError(null); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
+    setExperimentId(id); setBuildTitle(null); setUserCode(null); setCodeError(null); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
     setWiringGuide(null); setRunning(false); setSerial([]); setSimState(createSimState()); setShowWelcome(false); setShowTemplates(false);
     setShowComponents(false); setInspectorOpen(false);
     if (!exp) return;
@@ -365,18 +382,24 @@ export default function TinkercadLab({ onExit }) {
 
   // ── save / load ──
   const saveBuild = () => {
-    const name = window.prompt('Name this build:', `Build ${new Date().toLocaleDateString()}`);
-    if (!name) return;
-    const builds = [...savedBuilds, { id: `b${Date.now()}`, name, components, wires, boardType, code: userCode }];
-    setSavedBuilds(builds);
-    if (!lsSet(BUILDS_KEY, JSON.stringify(builds))) {
-      toast({ title: 'Could not save', description: 'This device is out of storage space. Delete an old build and try again.' });
+    if (!components.length) {
+      toast({ title: 'Nothing to save yet', description: 'Add a board and a part first, then tap Save.' });
+      return;
     }
+    const name = buildTitle || experiment?.title || `Build ${new Date().toLocaleDateString()}`;
+    const rec = { id: `b${Date.now()}`, name, components, wires, boardType, code: userCode };
+    const res = saveRecord(BUILDS_KEY, rec);
+    if (!res.ok) {
+      toast({ title: 'Could not save', description: 'This device is out of storage space. Delete an old build and try again.' });
+      return;
+    }
+    setSavedBuilds(res.list);
+    toast({ title: 'Saved', description: `"${name}" is in My builds on this device.` });
   };
   const loadBuild = (b) => {
     snapshot();
     setComponents(b.components); setWires(b.wires); setSelectedId(null); setPendingWire(null); pendingRef.current = null;
-    setExperimentId(null); setUserCode(b.code ?? null); setWiringGuide(null); setRunning(false); setSimState(createFreeSimState()); setSerial([]);
+    setExperimentId(null); setBuildTitle(b.name || null); setUserCode(b.code ?? null); setWiringGuide(null); setRunning(false); setSimState(createFreeSimState()); setSerial([]);
     setShowSaves(false); setShowWelcome(false);
   };
 
@@ -392,7 +415,7 @@ export default function TinkercadLab({ onExit }) {
         </button>
         <div className="min-w-0">
           <p className="text-[10px] font-bold text-orange-500 leading-none whitespace-nowrap">CIRCUIT · 2D</p>
-          <p className="text-xs font-semibold truncate max-w-[5.5rem] sm:max-w-[11rem]">{experiment ? experiment.title : 'Free build'}</p>
+          <p className="text-xs font-semibold truncate max-w-[5.5rem] sm:max-w-[11rem]">{experiment ? experiment.title : (buildTitle || 'Free build')}</p>
         </div>
         <button onClick={() => navigate('/design')} className="ml-1 px-2 py-1 rounded-lg glass text-[10px] font-bold text-violet-500 shrink-0" title="Switch to 3D design">3D →</button>
 
@@ -596,7 +619,7 @@ export default function TinkercadLab({ onExit }) {
       {showBuildAnything && (
         <BuildAnything
           boardType={boardType}
-          onAddComponents={(types) => { addComponentsList(types); setShowBuildAnything(false); }}
+          onAddComponents={(result) => { addBuild(result); setShowBuildAnything(false); }}
           onUseGuide={(guide) => { setWiringGuide(guide); setShowBuildAnything(false); setMobileSheet(null); }}
           onClose={() => setShowBuildAnything(false)}
         />
