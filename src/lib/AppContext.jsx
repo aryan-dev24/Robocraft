@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useRef } from 'r
 import { backend } from '@/api/client';
 import { getLevel, checkBadges, XP_REWARDS, DAILY_MISSIONS, WEEKLY_MISSIONS, recordMission, openMysteryBox, MYSTERY_BOXES, localDay, REWARD_SHOP, equippedItems, weekId, weeklyChallengeStatus } from '@/lib/gamification';
 import { getAllLessons } from '@/lib/curriculum';
+import { MAX_ATTEMPTS } from '@/lib/engineering/challengeScore';
 import { useAuth } from '@/lib/AuthContext';
 import { scheduleReminders, scheduleStreakWarnings, showWebStreakWarning } from '@/lib/reminders';
 
@@ -381,6 +382,30 @@ export const AppProvider = ({ children }) => {
     return { xp };
   };
 
+  // Engineering Challenges: count attempts (capped at MAX_ATTEMPTS) and pay the
+  // XP once, on the first solve. reset clears the attempts, not the solve.
+  const recordChallengeAttempt = (classId, challengeId, { solved = false, reset = false } = {}) => {
+    const cp = getProgressForClass(classId);
+    const eng = cp.engineering || { solved: [] };
+    const attempts = { ...(eng.attempts || {}) };
+    if (reset) {
+      delete attempts[challengeId];
+      updateProgress(classId, { engineering: { ...eng, attempts } });
+      return { xp: 0, firstSolve: false, blocked: false };
+    }
+    const alreadySolved = (eng.solved || []).includes(challengeId);
+    if (!alreadySolved && (attempts[challengeId] || 0) >= MAX_ATTEMPTS) {
+      return { xp: 0, firstSolve: false, blocked: true };
+    }
+    attempts[challengeId] = (attempts[challengeId] || 0) + 1;
+    const firstSolve = !!solved && !alreadySolved;
+    const nextSolved = firstSolve ? [...(eng.solved || []), challengeId] : (eng.solved || []);
+    updateProgress(classId, { engineering: { ...eng, solved: nextSolved, attempts } });
+    const xp = firstSolve ? XP_REWARDS.CHALLENGE_SOLVED : 0;
+    if (xp) addXP(classId, xp);
+    return { xp, firstSolve, blocked: false };
+  };
+
   const recordActivityComplete = (classId, lessonId, activityType) => {
     const classProgress = getProgressForClass(classId);
     const activityKey = `${lessonId}_${activityType}`;
@@ -483,7 +508,7 @@ export const AppProvider = ({ children }) => {
       user, isGuest, selectedClass, isLoading,
       selectClass, getProgressForClass, updateProgress,
       markLessonComplete, toggleBookmark, saveNote,
-      recordQuizScore, recordQuickCheck, addRecentlyViewed, logout,
+      recordQuizScore, recordQuickCheck, recordChallengeAttempt, addRecentlyViewed, logout,
       recordFlashcardReview, recordActivityComplete, addXP, spendCoins,
       badgePopup, setBadgePopup, levelPopup, setLevelPopup,
       checkAndAwardBadges, getDailyMissions, getWeeklyMissions, buyMysteryBox, buyOrEquipItem, claimWeeklyChallenge,

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
-import { challengeLevel, recordChallengeSolved } from '@/lib/adaptive';
+import { challengeLevel } from '@/lib/adaptive';
+import { XP_REWARDS } from '@/lib/gamification';
 import { ENGINEERING_CHALLENGES, getChallenge } from '@/lib/curriculum/engineeringChallenges';
 import EngineeringChallenge from '@/components/adaptive/EngineeringChallenge';
 import { CheckCircle2, ChevronRight, Wrench } from 'lucide-react';
 
 export default function EngineeringChallenges() {
-  const { selectedClass, getProgressForClass, updateProgress } = useApp();
+  const { selectedClass, getProgressForClass, recordChallengeAttempt } = useApp();
   const progress = getProgressForClass(selectedClass);
   const level = challengeLevel(selectedClass, progress);
   const solved = new Set(progress.engineering?.solved || []);
@@ -14,12 +15,21 @@ export default function EngineeringChallenges() {
 
   const active = activeId ? getChallenge(activeId) : null;
 
-  const handleSolved = (challengeId) => {
-    recordChallengeSolved(selectedClass, getProgressForClass(selectedClass), updateProgress, challengeId);
-  };
-
   if (active) {
-    return <EngineeringChallenge challenge={active} level={level} onSolved={handleSolved} />;
+    const attemptsUsed = (progress.engineering?.attempts || {})[active.id] || 0;
+    return (
+      <EngineeringChallenge
+        key={active.id}
+        challenge={active}
+        level={level}
+        solved={solved.has(active.id)}
+        attemptsUsed={attemptsUsed}
+        xpReward={XP_REWARDS.CHALLENGE_SOLVED}
+        onAttempt={(ok) => recordChallengeAttempt(selectedClass, active.id, { solved: ok })}
+        onReset={() => recordChallengeAttempt(selectedClass, active.id, { reset: true })}
+        onBack={() => setActiveId(null)}
+      />
+    );
   }
 
   // group by area
