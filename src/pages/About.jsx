@@ -384,7 +384,7 @@ export default function About() {
           </ul>
           <div className="flex flex-wrap gap-2 mt-5">
             <button onClick={() => setContact(true)} className="text-sm px-4 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold flex items-center gap-2"><Mail className="w-4 h-4" /> Contact me</button>
-            <a href="https://github.com/robocraft-edu/Robocraft" target="_blank" rel="noopener noreferrer" className="text-sm px-4 py-2 rounded-full bg-white/10 border border-white/15 flex items-center gap-2"><Github className="w-4 h-4" /> GitHub</a>
+            <a href="https://github.com/aryan-dev24/robocraft" target="_blank" rel="noopener noreferrer" className="text-sm px-4 py-2 rounded-full bg-white/10 border border-white/15 flex items-center gap-2"><Github className="w-4 h-4" /> GitHub</a>
           </div>
         </Reveal>
       </section>
