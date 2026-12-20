@@ -47,7 +47,7 @@ export default function Layout() {
     if (['/build', '/lab', '/arena', '/design', '/mechanisms', '/challenges', '/assessment'].some(x => pathname.startsWith(x))) return '/build';
     if (pathname.startsWith('/shop')) return '/shop';
     if (pathname.startsWith('/community')) return '/community';
-    if (pathname.startsWith('/progress')) return '/progress';
+    if (pathname.startsWith('/progress') || pathname.startsWith('/weekly-challenge')) return '/progress';
     if (pathname === '/') return '/';
     return null; // settings, mentor, revision, search, challenges: no tab highlighted
   };

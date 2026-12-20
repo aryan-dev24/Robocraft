@@ -8,7 +8,7 @@ import { getAllLessons, getRecommendedLessons, getRecommendedProjects, getTotalL
 import { getLevel, BADGES } from '@/lib/gamification';
 import AvatarBadge from '@/components/AvatarBadge';
 import { WeeklyChallengeCard } from '@/pages/Leaderboard';
-import { equippedItems, localDay, DAILY_GOAL_XP } from '@/lib/gamification';
+import { equippedItems, localDay, DAILY_GOAL_XP, XP_REWARDS } from '@/lib/gamification';
 import { getReminderSettings, askWebNotifications } from '@/lib/reminders';
 import { isNative } from '@/lib/platform';
 import HighFiveNote from '@/components/HighFiveNote';
@@ -277,8 +277,8 @@ export default function Home() {
       {/* Daily Missions */}
       <DailyMissions />
 
-      {/* Weekly challenge -> leaderboard */}
-      <div role="button" onClick={() => navigate('/leaderboard')} className="cursor-pointer animate-slide-up">
+      {/* Weekly challenge -> its challenge page */}
+      <div role="button" onClick={() => navigate('/weekly-challenge')} className="cursor-pointer animate-slide-up">
         <WeeklyChallengeCard compact />
       </div>
 
@@ -318,7 +318,7 @@ export default function Home() {
         })}
       </div>
 
-      {/* Daily Challenge */}
+      {/* Today's lesson (a suggested lesson, not a challenge) */}
       {dailyChallenge && (
         <div
           onClick={() => navigate(`/lesson/${dailyChallenge.id}`)}
@@ -329,9 +329,9 @@ export default function Home() {
             <Calendar className="w-6 h-6 text-orange-400" />
           </div>
           <div className="flex-1">
-            <h4 className="text-xs font-bold text-orange-400 mb-0.5">⚡ DAILY CHALLENGE</h4>
+            <h4 className="text-xs font-bold text-orange-400 mb-0.5">Today's lesson</h4>
             <p className="text-sm font-medium">{dailyChallenge.title}</p>
-            <p className="text-[10px] text-muted-foreground">{dailyChallenge.subject} • Earn +50 XP</p>
+            <p className="text-[10px] text-muted-foreground">{dailyChallenge.subject} • +{XP_REWARDS.LESSON_COMPLETE} XP when completed</p>
           </div>
           <ChevronRight className="w-5 h-5 text-orange-400" />
         </div>

@@ -13,7 +13,9 @@ export function WeeklyChallengeCard({ compact = false }) {
   const st = weeklyChallengeStatus(progress);
   const pct = Math.round((st.value / st.target) * 100);
   const daysLeft = 7 - ((new Date().getDay() + 6) % 7);
-  const claim = () => {
+  const claim = (e) => {
+    // The claim button sits inside a card that navigates; do not let the click through.
+    e?.stopPropagation?.();
     const ch = claimWeeklyChallenge(selectedClass);
     if (ch) toast({ title: `Challenge complete! ${ch.emoji}`, description: `+${ch.coins} coins and +${ch.xp} XP` });
   };
