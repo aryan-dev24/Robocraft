@@ -4,6 +4,7 @@ import { dedupeMatchPairs, generateMatchGame } from './flashcardData';
 import { class6Data } from './class6';
 import { class7Data } from './class7';
 import { class8Data } from './class8';
+import { curricula, getAllLessons } from './index';
 
 const JUNIOR = [class6Data, class7Data, class8Data];
 const META = /key idea in|also covers which|teaches you to|covered in this lesson|according to this lesson/i;
@@ -65,5 +66,38 @@ describe('match pairs dedupe', () => {
       { type: 'mcq', q: 'First question?', options: ['Other answer', 'a', 'b', 'c'], answer: 0 },
     ];
     expect(generateMatchGame(lesson, quiz)).toHaveLength(1);
+  });
+});
+
+describe('generated quiz quality (all classes)', () => {
+  it('definition MCQs do not label the correct option with the term asked', () => {
+    const problems = [];
+    for (const classId of Object.keys(curricula)) {
+      const lessons = getAllLessons(classId);
+      for (const lesson of lessons) {
+        for (const q of generateQuizForLesson(lesson, lessons)) {
+          const m = q.q.match(/^Which statement describes "(.+)"\?$/);
+          if (!m) continue;
+          const term = m[1].toLowerCase();
+          q.options.forEach((o) => {
+            if (o.toLowerCase().startsWith(`${term}:`)) problems.push(`${classId}/${lesson.id}: labelled option "${o}"`);
+          });
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('mapping true/false questions are not all true', () => {
+    let sawFalse = false;
+    for (const classId of Object.keys(curricula)) {
+      const lessons = getAllLessons(classId);
+      for (const lesson of lessons) {
+        for (const q of generateQuizForLesson(lesson, lessons)) {
+          if (q.type === 'tf' && q.q.includes('→') && q.answer === false) sawFalse = true;
+        }
+      }
+    }
+    expect(sawFalse).toBe(true);
   });
 });

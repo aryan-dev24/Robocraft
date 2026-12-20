@@ -19,7 +19,10 @@ const rotate = (arr, n) => (arr.length ? [...arr.slice(n % arr.length), ...arr.s
 
 // Split theory into {heading, body, bullets} blocks
 function theoryBlocks(lesson) {
-  return clean(lesson.theory || '')
+  // Split the raw theory first: clean() collapses newlines, which used to
+  // leave one giant block and silently disable the heading/mapping
+  // question builders below.
+  return String(lesson.theory || '')
     .split(/\n\n+/)
     .map(raw => {
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
@@ -86,10 +89,9 @@ export function generateQuizForLesson(lesson, allLessons = []) {
   // ── 2. Example MCQ: which of these is an example from this lesson ──
   if ((lesson.examples || []).length > 0) {
     const correct = clean(lesson.examples[0]);
-    const others = allLessons
+    const others = rotate(allLessons
       .filter(l => l.id !== lesson.id)
-      .flatMap(l => l.examples || [])
-      .slice(0, 12);
+      .flatMap(l => l.examples || []), seed(lesson.id)).slice(0, 12);
     const distractors = pickDistractors(correct, others, 3);
     if (distractors.length >= 3) {
       questions.push({
@@ -127,7 +129,9 @@ export function generateQuizForLesson(lesson, allLessons = []) {
     const m = bl.match(/^(.{2,40}?)\s*→\s*(.{2,60})$/);
     if (m) pairBullets.push([clean(m[1]), clean(m[2])]);
   }));
-  pairBullets.slice(0, 2).forEach(([l, r]) => {
+  // One true mapping and (below) one swapped false mapping. Emitting
+  // every mapping as true made the answer predictable without reading.
+  pairBullets.slice(0, 1).forEach(([l, r]) => {
     questions.push({
       q: `True or false: in "${lesson.title}", ${l} → ${r}.`,
       type: 'tf',
@@ -178,12 +182,18 @@ export function generateQuizForLesson(lesson, allLessons = []) {
       const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
       const answer = sentences.find(x => re.test(x));
       if (!answer) continue;
-      const distractors = pickDistractors(shorten(answer), sentences.filter(x => !re.test(x)).map(x => shorten(x)), 3);
+      // Options often start "Term: definition" — and distractors are
+      // chosen for NOT mentioning the term, so the label alone gave the
+      // answer away. Strip leading labels from every option.
+      const unlabel = (x) => shorten(x.replace(/^[^:]{2,60}:\s*/, ''));
+      const correct = unlabel(answer);
+      if (correct.length < 15) continue;
+      const distractors = pickDistractors(correct, sentences.filter(x => !re.test(x)).map(unlabel), 3);
       if (distractors.length < 3) continue;
       questions.push({
         q: `Which statement describes "${term}"?`,
         type: 'mcq',
-        options: [shorten(answer), ...distractors],
+        options: [correct, ...distractors],
         answer: 0,
         explanation: shorten(answer),
       });

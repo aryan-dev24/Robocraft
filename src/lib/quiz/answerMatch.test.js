@@ -78,3 +78,19 @@ describe('audit: every fill-in answer in the curriculum', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('multi-word tolerance (Sense-Think-Act style)', () => {
+  it('accepts hyphens, spaces, case and one extra word either side', () => {
+    for (const given of ['Sense-Think-Act', 'sense think act', 'SENSE-THINK-ACT',
+      'Sense-Think-Act Loop', 'the Sense-Think-Act', 'sense think act cycle']) {
+      expect(fillMatches(given, 'Sense-Think-Act'), given).toBe(true);
+    }
+  });
+  it('rejects a changed word and numeric neighbours', () => {
+    expect(fillMatches('Sense-Think-Move', 'Sense-Think-Act')).toBe(false);
+    expect(fillMatches('10', '11')).toBe(false);
+    expect(fillMatches('12', '11')).toBe(false);
+    expect(fillMatches('11.5', '11')).toBe(false);
+    expect(fillMatches('-1', '1')).toBe(false);
+  });
+});
