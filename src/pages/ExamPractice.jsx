@@ -377,37 +377,52 @@ function ExamPracticeInner() {
   );
 }
 
-/** Where to get official specimen and past papers. */
+/**
+ * Official CISCE specimen papers, by class. A link is listed only after its PDF
+ * loaded from cisce.org. A class without a checked link shows a TODO instead.
+ */
+const OFFICIAL_SPECIMEN = {
+  class_9: {
+    url: null,
+    todo: 'TODO(owner): add the official CISCE Class IX Robotics and Artificial Intelligence specimen link. Not verified yet, so not linked.',
+  },
+  class_10: {
+    url: 'https://cisce.org/wp-content/uploads/2024/06/ICSE_2025_SPECIMEN_661_RAI.pdf',
+    label: 'ICSE 2025 specimen paper: Robotics and Artificial Intelligence (PDF)',
+    todo: 'TODO(owner): confirm on cisce.org that this is the Class X paper. The PDF itself does not print its class.',
+  },
+  class_11: {
+    url: null,
+    todo: 'TODO(owner): add the official ISC Robotics specimen link for Class XI. Not verified yet, so not linked.',
+  },
+};
+
+/** Official CISCE specimen papers for the class. Opens outside RoboCraft, so it is said first. */
 function OfficialPapers({ classId }) {
   const [open, setOpen] = useState(false);
-  const isXI = classId === 'class_11';
-  const go = (url) => window.open(url, '_blank', 'noopener');
+  const official = OFFICIAL_SPECIMEN[classId];
   return (
     <div className="glass-strong rounded-2xl p-4 mb-4 border-l-2 border-amber-500">
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-2 text-left">
         <ExternalLink className="w-4 h-4 text-amber-500 shrink-0" />
         <span className="flex-1">
-          <span className="block text-sm font-bold">Official specimen &amp; past papers</span>
-          <span className="block text-[11px] text-muted-foreground">Free from your board's own website — always practise these too.</span>
+          <span className="block text-sm font-bold">Official CISCE specimen papers</span>
+          <span className="block text-[11px] text-muted-foreground">Sample papers from the CISCE website. Opens outside RoboCraft.</span>
         </span>
         {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
       </button>
       {open && (
         <div className="mt-3 space-y-2 text-[11px] text-muted-foreground">
-          {isXI ? (
-            <p>Class XI is a <b>school examination</b>, so the board does not publish a specimen paper for it. Your school sets the paper from the Class XI syllabus — and your board's Class XII specimen paper for Robotics is the closest official guide to the style of questions.</p>
-          ) : (
-            <p>Your board publishes a specimen paper for <b>Robotics and Artificial Intelligence</b> every year, plus the previous years' board papers.</p>
+          <p>A specimen paper is a sample paper that CISCE publishes for a subject. Practise the official one alongside RoboCraft's papers.</p>
+          {official?.url && (
+            <a href={official.url} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass font-bold text-cyan-500">
+              <ExternalLink className="w-3.5 h-3.5" /> {official.label} <span className="font-normal text-muted-foreground">(opens cisce.org)</span>
+            </a>
           )}
-          <ol className="list-decimal ml-4 space-y-0.5">
-            <li>Open your <b>board's official website</b>.</li>
-            <li>Go to <b>Examinations</b> → <b>{isXI ? 'Class XII' : 'Class X'}</b>.</li>
-            <li>Choose <b>Specimen Question Papers</b> for the latest year, then the <b>Robotics</b> paper.</li>
-          </ol>
-          <div className="flex flex-wrap gap-2 pt-1">
-                        <button onClick={() => go('https://www.google.com/search?q=' + encodeURIComponent(isXI ? 'Class 12 Robotics specimen question paper' : 'Class 10 Robotics and Artificial Intelligence specimen question paper'))} className="px-3 py-1.5 rounded-lg glass font-bold text-cyan-500">Search for the paper</button>
-          </div>
-          <p className="pt-1">Write the specimen paper on real paper with a timer, then mark it with the board's marking scheme. Use RoboCraft's papers for extra practice between them.</p>
+          {official?.todo && <p className="text-amber-500">{official.todo}</p>}
+          <p className="text-amber-500">The link leaves RoboCraft and opens the CISCE website in a new tab.</p>
+          <p>Write the specimen paper on real paper with a timer. Mark it against the model answers in your lesson, then use RoboCraft's papers for extra practice.</p>
         </div>
       )}
     </div>
