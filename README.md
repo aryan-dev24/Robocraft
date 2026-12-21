@@ -1,6 +1,10 @@
-# RoboCraft
+# RoboCraft 🤖
+
+**Free Robotics, AI & Python learning for Classes 6–11 — no ads.**
 
 **Learn Robotics. Build Robots. Control Them.**
+
+👉 **Try it now:** https://aryan-dev24.github.io/Robocraft/ · ▶️ **YouTube:** [@RoboCraftApp](https://www.youtube.com/@RoboCraftApp) · 📸 **Instagram:** [@robocraft_0](https://www.instagram.com/robocraft_0/)
 
 ## 📲 Get the app
 
@@ -22,8 +26,11 @@
 
 ---
 
-A robotics learning app for Class 6–11 students (Classes 9–10 ICSE, Class 11 ISC): lessons, quizzes, flashcards,
-a virtual circuit lab, Arduino/ESP32 projects, revision PDFs and an AI mentor.
+RoboCraft is a free, no-ads, gamified learning app for Classes 6–11 plus a Python track: **Robotics, AI, Python
+and Computing** through 140 lessons, ICSE/CISCE-focused board-style practice, Circuit Lab and Robot Arena 3D —
+in your browser as a guest, or via the Android APK. For students (especially without a robot kit at home),
+teachers who want a free browser activity for one class period, and parents who want structured STEM practice
+with no fees and no ads.
 
 Built with React, Vite and Tailwind CSS, packaged for Android with Capacitor.
 
@@ -84,3 +91,11 @@ APK automatically with GitHub Actions and publishes it to the `apk-latest` GitHu
 - `src/lib/assessment` — assignment bank, VDT generator, practical-file PDF
 - `src/lib/mechanisms.js`, `src/lib/srs.js`, `src/lib/examPlan.js`, `src/lib/prices.js`
 - `backend-schema` — data model for the hosted backend
+
+## Contact
+
+Questions or feedback: aryansonkar243@gmail.com
+
+---
+
+Created by Aryan. If RoboCraft helps you or your class, sharing it with one classmate or teacher helps it reach more students. ⭐
