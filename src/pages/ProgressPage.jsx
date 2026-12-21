@@ -8,12 +8,21 @@ import EngineeringProgress from '@/components/adaptive/EngineeringProgress';
 import SkillTree from '@/components/SkillTree';
 import { Zap, Flame, Trophy, BookOpen, Bookmark, Star, Target, Award, TrendingUp } from 'lucide-react';
 import { useInk } from '@/lib/ui/ink';
+import InvitePanel from '@/components/InvitePanel';
 
 export default function ProgressPage() {
   const ink = useInk();
   const navigate = useNavigate();
   const { selectedClass, getProgressForClass } = useApp();
-  if (getMode(selectedClass) === 'engineering') return <EngineeringProgress />;
+  if (getMode(selectedClass) === 'engineering') return (
+    <>
+      <EngineeringProgress />
+      <div className="max-w-5xl lg:max-w-6xl mx-auto px-4 pb-6">
+        {/* activatedFriends stays 0 until server-verified invite crediting ships */}
+        <InvitePanel activatedFriends={0} />
+      </div>
+    </>
+  );
   const progress = getProgressForClass(selectedClass);
   const allLessons = getAllLessons(selectedClass);
   const totalLessons = getTotalLessons(selectedClass);
@@ -165,6 +174,12 @@ export default function ProgressPage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Invite friends: share loop. activatedFriends stays 0 until
+          server-verified invite crediting ships (see lib/invite.js). */}
+      <div className="animate-slide-up" style={{ animationDelay: '0.25s' }}>
+        <InvitePanel activatedFriends={0} />
       </div>
     </div>
   );

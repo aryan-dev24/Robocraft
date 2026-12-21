@@ -9,6 +9,7 @@ import { toast } from '@/components/ui/use-toast';
 import { payOnce, awardDailyMissions } from '@/lib/rewards';
 import { mergeProgressMaps, planGuestCarryover } from '@/lib/mergeProgress';
 import { isLeaderboardClass } from '@/lib/leaderboardEligibility';
+import { capturePendingInvite, recordActivation } from '@/lib/invite';
 
 const AppContext = createContext();
 
@@ -94,6 +95,23 @@ export const AppProvider = ({ children }) => {
     progressRef.current = loadedProgress;
     setProgress(loadedProgress);
     setIsLoading(false);
+
+    // Invite loop: capture a friend's invite link on arrival, now that
+    // progress is loaded so "already activated" is truthful. Existing
+    // users and self-invites capture nothing (invite.js self-guards).
+    // Then strip src/ref so copying the address bar later does not
+    // re-share someone else's code.
+    try {
+      const alreadyActivated = Object.values(loadedProgress || {}).some(cp =>
+        (cp?.completedLessons?.length || 0) > 0 || Object.keys(cp?.quizScores || {}).length > 0);
+      capturePendingInvite({ search: window.location.search, alreadyActivated });
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('src') || url.searchParams.has('ref')) {
+        url.searchParams.delete('src');
+        url.searchParams.delete('ref');
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch { /* invite capture must never block the app */ }
   }, [user, isGuest, authChecked]);
 
   // Debounced server sync for authenticated users (cross-device persistence)
@@ -351,6 +369,9 @@ export const AppProvider = ({ children }) => {
       recordDailyMission(classId, 'complete_lesson');
       checkWeeklyMissions(classId);
       setTimeout(() => checkAndAwardBadges(classId), 100);
+      // Invite activation: completing a lesson is what earns the inviter
+      // credit (server-verified later); clicks/signups never reach here.
+      try { recordActivation({ type: 'lesson', accountId: (!isGuest && user?.id) || null }); } catch { /* never block learning */ }
     }
   };
 
@@ -382,6 +403,9 @@ export const AppProvider = ({ children }) => {
     recordDailyMission(classId, 'take_quiz');
     checkWeeklyMissions(classId);
     setTimeout(() => checkAndAwardBadges(classId), 100);
+    // Invite activation: completing a quiz also counts (one claim per
+    // device; recordActivation self-guards repeats and self-invites).
+    try { recordActivation({ type: 'quiz', accountId: (!isGuest && user?.id) || null }); } catch { /* never block learning */ }
   };
 
   const addRecentlyViewed = (classId, lessonId) => {

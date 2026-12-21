@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://aryan-dev24.github.io/Robocraft/</loc><lastmod>2026-10-23</lastmod><changefreq>monthly</changefreq></url>
-  <url><loc>https://aryan-dev24.github.io/Robocraft/privacy.html</loc><lastmod>2026-10-23</lastmod><changefreq>monthly</changefreq></url>
-  <url><loc>https://aryan-dev24.github.io/Robocraft/terms.html</loc><lastmod>2026-10-23</lastmod><changefreq>monthly</changefreq></url>
-  <url><loc>https://aryan-dev24.github.io/Robocraft/accessibility.html</loc><lastmod>2026-10-23</lastmod><changefreq>monthly</changefreq></url>
-  <url><loc>https://aryan-dev24.github.io/Robocraft/contact.html</loc><lastmod>2026-10-23</lastmod><changefreq>monthly</changefreq></url>
-  <url>
-    <loc>https://aryan-dev24.github.io/Robocraft/security.html</loc>
-    <lastmod>2026-10-23</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/privacy.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/terms.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/accessibility.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/contact.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/security.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/practical-file/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/variable-description-table/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/icse-class-10-robotics-ai-practice/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/icse-class-9-robotics-notes/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/arduino-simulator-free/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aryan-dev24.github.io/Robocraft/for-schools/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

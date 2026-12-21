@@ -8,6 +8,7 @@ import { ArrowLeft, Check, X, Trophy, RotateCcw, ChevronRight, Target, Coins, Za
 import Confetti from '@/components/learning/Confetti';
 import { isPro } from '@/lib/uiMode';
 import { fillCheck } from '@/lib/quiz/answerMatch';
+import { getOrCreateInviteState } from '@/lib/invite';
 
 const correctTextFor = (q) =>
   q.type === 'fill' ? q.answer : (q.options ? q.options[q.answer] : '—');
@@ -240,6 +241,7 @@ function QuizRun() {
               title: lessonTitleForShare, subtitle: 'Chapter quiz',
               value: `${score}/${quizQuestions.length}`, outOf: `${percentage}%`, percent: percentage,
               stats: [['Correct', score], ['Wrong', quizQuestions.length - score], ['Score', `${percentage}%`]],
+              footer: `Try free: aryan-dev24.github.io/Robocraft/?src=invite&ref=${getOrCreateInviteState().code}`,
             })} />
             <div className="flex gap-3">
               <button onClick={handleRestart} className="flex-1 py-3 rounded-xl glass text-cyan-400 font-medium hover:bg-cyan-500/15 transition-colors flex items-center justify-center gap-2">
